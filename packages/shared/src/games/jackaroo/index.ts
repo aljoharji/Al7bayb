@@ -44,6 +44,17 @@ export const JACKAROO_MODES: GameModeOption[] = [
     seatTeams: [0, 1, 2, 3],
   },
   {
+    id: '5p_ffa',
+    label: { ar: '5 لاعبين (كل واحد لنفسه)', en: '5 Players (Free-for-All)' },
+    description: {
+      ar: 'لوحة خماسية مخصصة بشدتين ورق (104 ورقة) — كل لاعب لنفسه',
+      en: 'Dedicated pentagonal board with 2 decks (104 cards) — every player for themselves',
+    },
+    playerCount: 5,
+    teamCount: 0,
+    seatTeams: [0, 1, 2, 3, 4],
+  },
+  {
     id: '6p_3v3',
     label: { ar: '6 لاعبين (3 ضد 3)', en: '6 Players (3v3 Teams)' },
     description: {

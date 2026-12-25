@@ -46,13 +46,19 @@ const SUIT_SYMBOLS: Record<Suit, string> = {
   clubs: '♣',
 };
 
-function getRotationDeg(boardVariant: 'square4' | 'hex6', viewerBoardSlot: number | null): number {
+function getRotationDeg(boardVariant: 'square4' | 'pent5' | 'hex6', viewerBoardSlot: number | null): number {
   if (viewerBoardSlot === null) return 0;
   // Slot 0 is at the bottom; clockwise slots rotate counter-clockwise to sit at bottom
-  if (boardVariant === 'square4') {
-    return -viewerBoardSlot * 90;
-  }
+  if (boardVariant === 'square4') return -viewerBoardSlot * 90;
+  if (boardVariant === 'pent5') return -viewerBoardSlot * 72;
   return -viewerBoardSlot * 60;
+}
+
+function regularPolygonPoints(sides: number, radius: number, offsetDeg: number): string {
+  return Array.from({ length: sides }, (_, i) => {
+    const rad = ((offsetDeg + (i * 360) / sides) * Math.PI) / 180;
+    return `${500 + radius * Math.cos(rad)},${500 + radius * Math.sin(rad)}`;
+  }).join(' ');
 }
 
 function getMarblePoint(
@@ -93,8 +99,10 @@ export const JackarooBoard: React.FC<JackarooBoardProps> = ({
       : null;
   const rotationDeg = getRotationDeg(state.boardVariant, viewerBoardSlot);
 
-  const holeRadius = state.boardVariant === 'hex6' ? 9.5 : 13.5;
-  const marbleRadius = state.boardVariant === 'hex6' ? 11.2 : 16;
+  const holeRadius =
+    state.boardVariant === 'square4' ? 12.5 : state.boardVariant === 'pent5' ? 10.8 : 9.8;
+  const marbleRadius =
+    state.boardVariant === 'square4' ? 14.8 : state.boardVariant === 'pent5' ? 12.6 : 11.4;
 
   // Map boardSlot -> player (for 2p, slots 1 & 3 are unused)
   const slotToPlayer = useMemo(() => {
@@ -109,17 +117,12 @@ export const JackarooBoard: React.FC<JackarooBoardProps> = ({
     state.discardPile.length > 0 ? state.discardPile[state.discardPile.length - 1] : null;
   const topDiscardRed = topDiscard && (topDiscard.suit === 'hearts' || topDiscard.suit === 'diamonds');
 
-  // Build wooden board outer polygon/path
-  const hexBoardPoints = useMemo(() => {
-    if (state.boardVariant !== 'hex6') return '';
-    const r = 478;
-    return [60, 120, 180, 240, 300, 0]
-      .map((deg) => {
-        const rad = (deg * Math.PI) / 180;
-        return `${500 + r * Math.cos(rad)},${500 + r * Math.sin(rad)}`;
-      })
-      .join(' ');
-  }, [state.boardVariant]);
+  // Authentic wooden slab polygons matching user reference images:
+  // - square4: clipped-corner octagon (Image 2)
+  // - pent5: rounded 10-sided pentagon slab
+  // - hex6: circular slab (Image 1)
+  const octagonPoints = useMemo(() => regularPolygonPoints(8, 476, 22.5), []);
+  const pentSlabPoints = useMemo(() => regularPolygonPoints(10, 474, 18), []);
 
   const trackPathD = useMemo(() => {
     if (geom.trackPoints.length === 0) return '';
@@ -138,7 +141,7 @@ export const JackarooBoard: React.FC<JackarooBoardProps> = ({
     <svg
       id="jackaroo-board-svg"
       className="jackaroo-svg"
-      viewBox="-105 -52 1210 1104"
+      viewBox="-115 -75 1230 1150"
       role="img"
       aria-label="Jackaroo Game Board"
     >
@@ -160,50 +163,42 @@ export const JackarooBoard: React.FC<JackarooBoardProps> = ({
       <g transform={`rotate(${rotationDeg} 500 500)`}>
         {/* Outer Wooden Slab */}
         {state.boardVariant === 'square4' ? (
-          <rect
-            x="48"
-            y="48"
-            width="904"
-            height="904"
-            rx="62"
-            fill="url(#boardWoodGrad)"
-            stroke="var(--border-strong)"
-            strokeWidth="4"
-          />
-        ) : (
           <polygon
-            points={hexBoardPoints}
+            points={octagonPoints}
             fill="url(#boardWoodGrad)"
             stroke="var(--border-strong)"
             strokeWidth="4"
             strokeLinejoin="round"
           />
-        )}
-
-        {/* Subtle Inner Carved Ring */}
-        {state.boardVariant === 'square4' ? (
-          <rect
-            x="166"
-            y="166"
-            width="668"
-            height="668"
-            rx="40"
-            fill="none"
-            stroke="var(--border-subtle)"
-            strokeWidth="2"
-            opacity="0.7"
+        ) : state.boardVariant === 'pent5' ? (
+          <polygon
+            points={pentSlabPoints}
+            fill="url(#boardWoodGrad)"
+            stroke="var(--border-strong)"
+            strokeWidth="4"
+            strokeLinejoin="round"
           />
         ) : (
           <circle
             cx="500"
             cy="500"
-            r="352"
-            fill="none"
-            stroke="var(--border-subtle)"
-            strokeWidth="2"
-            opacity="0.6"
+            r="468"
+            fill="url(#boardWoodGrad)"
+            stroke="var(--border-strong)"
+            strokeWidth="4"
           />
         )}
+
+        {/* Subtle Inner Decorative Ring */}
+        <circle
+          cx="500"
+          cy="500"
+          r="392"
+          fill="none"
+          stroke="var(--border-subtle)"
+          strokeWidth="1.5"
+          opacity="0.45"
+        />
 
         {/* Carved groove connecting outer track holes */}
         <path
@@ -232,7 +227,7 @@ export const JackarooBoard: React.FC<JackarooBoardProps> = ({
                 x2={lane[3].x}
                 y2={lane[3].y}
                 stroke={color}
-                strokeWidth="4"
+                strokeWidth="3.5"
                 strokeLinecap="round"
                 opacity="0.38"
               />
@@ -257,7 +252,7 @@ export const JackarooBoard: React.FC<JackarooBoardProps> = ({
                 </g>
               ))}
 
-              {/* 4 Home Nest Holes */}
+              {/* 4 Home Nest Holes (2x2 diamond) */}
               {nest.map((pt, hIdx) => (
                 <circle
                   key={`home-${slot}-${hIdx}`}
@@ -268,14 +263,14 @@ export const JackarooBoard: React.FC<JackarooBoardProps> = ({
                   stroke={color}
                   strokeWidth="2"
                   strokeDasharray="3 2"
-                  opacity="0.85"
+                  opacity="0.88"
                 />
               ))}
             </g>
           );
         })}
 
-        {/* Outer Track Holes */}
+        {/* Outer Track Holes + Green Starting Point Marker on each Base */}
         {geom.trackPoints.map((pt, idx) => {
           const baseSlot = geom.baseIndices.indexOf(idx);
           const basePlayer = baseSlot >= 0 ? slotToPlayer.get(baseSlot) : undefined;
@@ -292,7 +287,7 @@ export const JackarooBoard: React.FC<JackarooBoardProps> = ({
                   r={holeRadius + 6}
                   fill="none"
                   stroke={SEAT_COLORS[basePlayer.seatIndex]}
-                  strokeWidth="3"
+                  strokeWidth="2.5"
                   opacity="0.85"
                 />
               )}
@@ -300,15 +295,15 @@ export const JackarooBoard: React.FC<JackarooBoardProps> = ({
                 cx={pt.x}
                 cy={pt.y}
                 r={holeRadius}
-                fill="var(--board-hole)"
+                fill={isBase && basePlayer ? '#3f8f61' : 'var(--board-hole)'}
                 stroke={
                   isBase && basePlayer
-                    ? SEAT_COLORS[basePlayer.seatIndex]
+                    ? '#52b77d'
                     : safePlayer
                       ? SEAT_COLORS[safePlayer.seatIndex]
                       : 'var(--board-hole-stroke)'
                 }
-                strokeWidth={isBase ? 2.6 : safePlayer ? 2 : 1.5}
+                strokeWidth={isBase ? 2.8 : safePlayer ? 2 : 1.5}
               />
             </g>
           );

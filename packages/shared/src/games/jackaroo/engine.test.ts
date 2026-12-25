@@ -35,6 +35,7 @@ function createPlayingState(
     '2p_1v1': [0, 1],
     '4p_2v2': [0, 1, 0, 1],
     '4p_ffa': [0, 1, 2, 3],
+    '5p_ffa': [0, 1, 2, 3, 4],
     '6p_3v3': [0, 1, 0, 1, 0, 1],
     '6p_2v2v2': [0, 1, 2, 0, 1, 2],
   };
@@ -52,7 +53,7 @@ function createPlayingState(
 }
 
 describe('Jackaroo Rules Engine', () => {
-  it('initializes all 5 modes with accurate deck counts, board variants, and 4-card first hand', () => {
+  it('initializes all 6 modes with accurate deck counts, board variants, and 4-card first hand', () => {
     const s2 = createPlayingState('2p_1v1');
     expect(s2.boardVariant).toBe('square4');
     expect(s2.trackLength).toBe(76);
@@ -64,9 +65,15 @@ describe('Jackaroo Rules Engine', () => {
     expect(s4.players.every((p) => p.hand.length === 4)).toBe(true);
     expect(s4.deck.length).toBe(52 - 16);
 
+    const s5 = createPlayingState('5p_ffa');
+    expect(s5.boardVariant).toBe('pent5');
+    expect(s5.trackLength).toBe(95);
+    expect(s5.players.every((p) => p.hand.length === 4)).toBe(true);
+    expect(s5.deck.length).toBe(104 - 20);
+
     const s6 = createPlayingState('6p_3v3');
     expect(s6.boardVariant).toBe('hex6');
-    expect(s6.trackLength).toBe(96);
+    expect(s6.trackLength).toBe(114);
     expect(s6.players.every((p) => p.hand.length === 4)).toBe(true);
     expect(s6.deck.length).toBe(104 - 24);
 

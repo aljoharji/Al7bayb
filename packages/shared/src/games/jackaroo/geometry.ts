@@ -3,13 +3,15 @@ export interface Point2D {
   y: number;
 }
 
+export type BoardVariant = 'square4' | 'pent5' | 'hex6';
+
 export interface BoardGeometry {
-  variant: 'square4' | 'hex6';
+  variant: BoardVariant;
   slotCount: number;
   sideLength: number;
   trackLength: number;
   trackPoints: Point2D[];
-  /** For each boardSlot (0..slotCount-1): track index of its Base */
+  /** For each boardSlot (0..slotCount-1): track index of its Base (Green starting dot) */
   baseIndices: number[];
   /** For each boardSlot (0..slotCount-1): track index right before Safe Zone branches off */
   safeEntranceIndices: number[];
@@ -21,296 +23,192 @@ export interface BoardGeometry {
   labelAnchors: Point2D[];
 }
 
-function lerp(a: Point2D, b: Point2D, t: number): Point2D {
-  return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t };
+function polar(cx: number, cy: number, r: number, angleRad: number): Point2D {
+  return {
+    x: cx + r * Math.cos(angleRad),
+    y: cy + r * Math.sin(angleRad),
+  };
 }
 
-/**
- * Square 4-player Jackaroo board (also used for 2-player 1v1 on opposite slots 0 and 2).
- * 4 sides x 19 holes = 76 outer track holes in clockwise order around a rounded square.
- * Slot 0 = Bottom (starts near bottom-left, moves clockwise up left side -> top -> right -> bottom)
- * Slot 1 = Left
- * Slot 2 = Top
- * Slot 3 = Right
- *
- * ViewBox: 0 0 1000 1000, center (500, 500)
- */
-export function buildSquare4Geometry(): BoardGeometry {
-  const sideLength = 19;
-  const trackLength = 76;
-  const margin = 122;
-  const min = margin;
-  const max = 1000 - margin;
-  const corners: Point2D[] = [
-    { x: min, y: max }, // 0: bottom-left (Slot 0 base is right near here -> moves UP left side!)
-    { x: min, y: min }, // 1: top-left
-    { x: max, y: min }, // 2: top-right
-    { x: max, y: max }, // 3: bottom-right
-  ];
-
-  // Put 19 evenly spaced holes along each of the 4 sides clockwise:
-  // Side 0: bottom-left -> top-left (indices 0..18), so index 0 is bottom-left corner?
-  // Even nicer: shift so Slot 0 sits cleanly at the BOTTOM center-left (like a real Jackaroo wooden board)
-  // Let's trace clockwise from bottom-left (0):
-  // Side 0 (indices 0..18): corners[0] -> corners[1] (left edge going UP)
-  // Side 1 (indices 19..37): corners[1] -> corners[2] (top edge going RIGHT)
-  // Side 2 (indices 38..56): corners[2] -> corners[3] (right edge going DOWN)
-  // Side 3 (indices 57..75): corners[3] -> corners[0] (bottom edge going LEFT)
-  // With Base at slot*19 + 4 (inset 4 holes from corner so base & safe lane look balanced!), wait:
-  // Keeping baseIndices = [0, 19, 38, 57] makes math super clean if we place index 0 at the bottom-right-ish or bottom-left-ish of bottom edge!
-  // Let's place index 0 at 4 holes from bottom-right moving LEFT along bottom edge? Wait:
-  // Clockwise on a board:
-  // Bottom edge goes RIGHT -> LEFT (x decreases).
-  // Left edge goes BOTTOM -> TOP (y decreases).
-  // Top edge goes LEFT -> RIGHT (x increases).
-  // Right edge goes TOP -> BOTTOM (y increases).
-  // Let's start index 0 at bottom-left + 4 holes? No, let's place index 0 cleanly on the BOTTOM edge, slightly right of center?
-  // Wait: if Slot 0 is the BOTTOM player:
-  // - Their Home nest is at the bottom-right or bottom-left corner.
-  // - Their Base (index 0) is near the bottom-left (going clockwise up the left edge), OR on the bottom edge at t=0.72 (going left toward bottom-left corner)!
-  // Let's check! If bottom edge goes right-to-left (from corners[3] to corners[0]):
-  //   index 0..18 along bottom edge (t = 0/19 .. 18/19 from corners[3] to corners[0]) -> wait: then Base 0 is at corners[3] (bottom-right) and Safe Entrance is index 74 (near bottom-right on the right edge!).
-  //   Even better: let's offset the visual ring by +4 holes along each side so:
-  //   For Slot 0 (Bottom player):
-  //     - Safe Entrance (index 74) is on the bottom edge (2 holes before Base 0)!
-  //     - Base (index 0) is on the bottom edge (near bottom-left-center, 2 holes after Safe Entrance)!
-  //     - Safe Zone (4 holes) branches straight UPWARD toward center from index 74!
-  //     - Home Nest (4 holes) sits neatly right below/beside Base 0 at the bottom!
-  //   Let's verify that visually!
-  //   On the bottom edge (going RIGHT to LEFT, from x=878 to x=122 at y=878):
-  //     Suppose side 0 starts at (x=720, y=878) -> goes left to (122, 878), then turns UP!
-  //     Even cleaner: generate all 76 holes around the rounded square perimeter starting at bottom-right corner `corners[3]`,
-  //     and rotate the index array by `offset = 5` holes so index `74` (Safe Entrance) is at bottom-right-center (`x≈620, y=878`),
-  //     index `75` is at `x≈580`, and index `0` (Base) is at `x≈540, y=878` — right in front of the Bottom player!
-
-  const rawPoints: Point2D[] = [];
-  const edgeOrder: [Point2D, Point2D][] = [
-    [corners[3], corners[0]], // bottom edge: right -> left
-    [corners[0], corners[1]], // left edge: bottom -> top
-    [corners[1], corners[2]], // top edge: left -> right
-    [corners[2], corners[3]], // right edge: top -> bottom
-  ];
-
-  // Round the corners slightly for an authentic luxury wooden board feel
-  const cornerRadius = 46;
-  for (let side = 0; side < 4; side++) {
-    const [a, b] = edgeOrder[side];
-    for (let i = 0; i < sideLength; i++) {
-      const t = i / sideLength;
-      let pt = lerp(a, b, t);
-      // Softly pull corner point (i === 0) inward toward center to form a gentle rounded corner
-      if (i === 0) {
-        const dx = 500 - pt.x;
-        const dy = 500 - pt.y;
-        const len = Math.hypot(dx, dy);
-        pt = {
-          x: pt.x + (dx / len) * (cornerRadius * 0.42),
-          y: pt.y + (dy / len) * (cornerRadius * 0.42),
-        };
-      }
-      rawPoints.push(pt);
-    }
-  }
-
-  // Rotate indices so Base (index 0) sits near the middle-left of the bottom edge (slot 0 = bottom),
-  // Safe Entrance (index 74) sits 2 holes before it on the bottom edge (near middle-right),
-  // and the 4 Safe Zone holes go straight UP toward center!
-  const visualOffset = 9; // index 0 is rawPoints[9] (middle of bottom edge!)
-  const trackPoints: Point2D[] = [];
-  for (let i = 0; i < trackLength; i++) {
-    trackPoints.push(rawPoints[(i + visualOffset) % trackLength]);
-  }
-
-  const baseIndices = [0, 19, 38, 57];
-  const safeEntranceIndices = baseIndices.map((b) => (b - 2 + trackLength) % trackLength);
-
-  // Inward normal direction for each of the 4 sides (Bottom, Left, Top, Right)
-  const inwardNormals: Point2D[] = [
-    { x: 0, y: -1 }, // Slot 0 (Bottom) -> Safe lane goes UP
-    { x: 1, y: 0 },  // Slot 1 (Left) -> Safe lane goes RIGHT
-    { x: 0, y: 1 },  // Slot 2 (Top) -> Safe lane goes DOWN
-    { x: -1, y: 0 }, // Slot 3 (Right) -> Safe lane goes LEFT
-  ];
-
-  // Tangent (clockwise direction) along each side
-  const tangents: Point2D[] = [
-    { x: -1, y: 0 }, // Bottom moves left
-    { x: 0, y: -1 }, // Left moves up
-    { x: 1, y: 0 },  // Top moves right
-    { x: 0, y: 1 },  // Right moves down
-  ];
-
-  const safePoints: Point2D[][] = [];
-  const homePoints: Point2D[][] = [];
-  const labelAnchors: Point2D[] = [];
-
-  for (let s = 0; s < 4; s++) {
-    const entrance = trackPoints[safeEntranceIndices[s]];
-    const base = trackPoints[baseIndices[s]];
-    const n = inwardNormals[s];
-    const t = tangents[s];
-
-    // 4 Safe Zone holes stepping straight inward from Safe Entrance
-    const lane: Point2D[] = [];
-    for (let k = 1; k <= 4; k++) {
-      lane.push({
-        x: entrance.x + n.x * (k * 46),
-        y: entrance.y + n.y * (k * 46),
-      });
-    }
-    safePoints.push(lane);
-
-    // 4 Home nest holes arranged in a neat 2x2 diamond/grid tucked inside near Base (offset along tangent)
-    const nestCenter: Point2D = {
-      x: base.x + n.x * 84 + t.x * 110,
-      y: base.y + n.y * 84 + t.y * 110,
-    };
-    const nestOffsets: [number, number][] = [
-      [-21, -21],
-      [21, -21],
-      [-21, 21],
-      [21, 21],
-    ];
-    homePoints.push(
-      nestOffsets.map(([ox, oy]) => ({
-        x: nestCenter.x + ox,
-        y: nestCenter.y + oy,
-      }))
-    );
-
-    // Label anchor sits cleanly outside the wooden frame (48..952) with zero overlap
-    labelAnchors.push({
-      x: n.x !== 0 ? 500 - n.x * 524 : 500,
-      y: n.y !== 0 ? 500 - n.y * 490 : 500,
-    });
-  }
-
+function cubicBezier(p0: Point2D, p1: Point2D, p2: Point2D, p3: Point2D, t: number): Point2D {
+  const u = 1 - t;
+  const tt = t * t;
+  const uu = u * u;
+  const uuu = uu * u;
+  const ttt = tt * t;
   return {
-    variant: 'square4',
-    slotCount: 4,
-    sideLength,
-    trackLength,
-    trackPoints,
-    baseIndices,
-    safeEntranceIndices,
-    safePoints,
-    homePoints,
-    labelAnchors,
+    x: uuu * p0.x + 3 * uu * t * p1.x + 3 * u * tt * p2.x + ttt * p3.x,
+    y: uuu * p0.y + 3 * uu * t * p1.y + 3 * u * tt * p2.y + ttt * p3.y,
   };
 }
 
 /**
- * Hexagonal 6-player Jackaroo board (for 3v3 and 2v2v2).
- * 6 sides x 16 holes = 96 outer track holes in clockwise order around a regular hexagon.
- * ViewBox: 0 0 1000 1000, center (500, 500)
+ * Samples a cubic Bezier curve into `count` equidistant points (including start, excluding end).
+ * Specifically, returns points for i = 0..count-1 where i=0 is p0 and i=count would be p3.
  */
-export function buildHex6Geometry(): BoardGeometry {
-  const sideLength = 16;
-  const trackLength = 96;
+function sampleBezierEquidistant(
+  p0: Point2D,
+  p1: Point2D,
+  p2: Point2D,
+  p3: Point2D,
+  intervals: number
+): Point2D[] {
+  const SAMPLES = 240;
+  const pts: Point2D[] = [];
+  const cumLen: number[] = [0];
+  let prev = p0;
+  pts.push(prev);
+
+  for (let i = 1; i <= SAMPLES; i++) {
+    const cur = cubicBezier(p0, p1, p2, p3, i / SAMPLES);
+    const d = Math.hypot(cur.x - prev.x, cur.y - prev.y);
+    cumLen.push(cumLen[cumLen.length - 1] + d);
+    pts.push(cur);
+    prev = cur;
+  }
+
+  const totalLen = cumLen[cumLen.length - 1];
+  const result: Point2D[] = [p0];
+
+  for (let k = 1; k < intervals; k++) {
+    const target = (k / intervals) * totalLen;
+    let lo = 0;
+    let hi = SAMPLES;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if (cumLen[mid] < target) lo = mid + 1;
+      else hi = mid;
+    }
+    const idx = Math.max(1, lo);
+    const l0 = cumLen[idx - 1];
+    const l1 = cumLen[idx];
+    const frac = l1 > l0 ? (target - l0) / (l1 - l0) : 0;
+    result.push({
+      x: pts[idx - 1].x + (pts[idx].x - pts[idx - 1].x) * frac,
+      y: pts[idx - 1].y + (pts[idx].y - pts[idx - 1].y) * frac,
+    });
+  }
+
+  return result;
+}
+
+interface PetalLayoutConfig {
+  variant: BoardVariant;
+  slotCount: number;
+  rOuter: number;
+  rControl: number;
+  rimSpanRatio: number; // fraction of sectorAngle used by outer rim 14..18..nextBase
+  safeStep: number;
+  homeOffsetAngle: number;
+  homeRadius: number;
+  homeSpacing: number;
+  labelRadius: number;
+}
+
+/**
+ * Builds an authentic Jackaroo N-petal board (4, 5, or 6 players).
+ * Each sector has 19 holes:
+ *   0: Base (Green starting dot)
+ *   1..14: Inward U-bend curving around the player's side toward the center and back out
+ *   15..18: Outer rim arc leading clockwise to the next player's Base
+ * Safe Zone (4 holes) branches straight inward from hole 17 (base - 2).
+ * Home Nest (2x2 diamond of 4 holes) sits cleanly near each player's Base.
+ */
+function buildPetalGeometry(cfg: PetalLayoutConfig): BoardGeometry {
   const cx = 500;
   const cy = 500;
-  const radius = 432;
+  const sideLength = 19;
+  const trackLength = cfg.slotCount * sideLength;
+  const sectorAngle = (2 * Math.PI) / cfg.slotCount;
+  const uSpan = sectorAngle * (1 - cfg.rimSpanRatio);
+  const rimSpan = sectorAngle * cfg.rimSpanRatio;
 
-  // Flat-bottom hexagon vertices in clockwise order starting at bottom-right (+60 deg in screen coords where +y is down)
-  // Angles in degrees: 60 (bottom-right), 120 (bottom-left), 180 (left), 240 (top-left), 300 (top-right), 0 (right)
-  const vertexAnglesDeg = [60, 120, 180, 240, 300, 0];
-  const vertices: Point2D[] = vertexAnglesDeg.map((deg) => {
-    const rad = (deg * Math.PI) / 180;
-    return {
-      x: cx + radius * Math.cos(rad),
-      y: cy + radius * Math.sin(rad),
-    };
-  });
+  // Center sector 0's U-bend at the bottom (angle = PI/2)
+  // So Base 0 sits to the right of bottom-center, and U-bend sweeps clockwise across bottom-center
+  const uCenter0 = Math.PI / 2;
+  const base0Angle = uCenter0 - uSpan / 2;
 
-  const rawPoints: Point2D[] = [];
-  for (let side = 0; side < 6; side++) {
-    const a = vertices[side];
-    const b = vertices[(side + 1) % 6];
-    for (let i = 0; i < sideLength; i++) {
-      const t = i / sideLength;
-      let pt = lerp(a, b, t);
-      if (i === 0) {
-        const dx = cx - pt.x;
-        const dy = cy - pt.y;
-        const len = Math.hypot(dx, dy);
-        pt = { x: pt.x + (dx / len) * 12, y: pt.y + (dy / len) * 12 };
-      }
-      rawPoints.push(pt);
+  const trackPoints: Point2D[] = [];
+  const baseIndices: number[] = [];
+
+  for (let s = 0; s < cfg.slotCount; s++) {
+    baseIndices.push(s * sideLength);
+    const aStart = base0Angle + s * sectorAngle;
+    const aEndU = aStart + uSpan;
+    const aNextBase = aStart + sectorAngle;
+
+    const pBase = polar(cx, cy, cfg.rOuter, aStart);
+    const pHole14 = polar(cx, cy, cfg.rOuter, aEndU);
+
+    // Control points pull the curve smoothly inward toward center to form the classic Jackaroo U-petal
+    const c1 = polar(cx, cy, cfg.rControl, aStart + uSpan * 0.22);
+    const c2 = polar(cx, cy, cfg.rControl, aStart + uSpan * 0.78);
+
+    // 14 intervals along the U-bend -> produces Base (0) + holes 1..13 (14 points total)
+    const uPoints = sampleBezierEquidistant(pBase, c1, c2, pHole14, 14);
+    for (const pt of uPoints) {
+      trackPoints.push(pt);
+    }
+
+    // Remaining 5 holes (14, 15, 16, 17, 18) along the outer rim arc up to (but excluding) next Base
+    for (let j = 0; j < 5; j++) {
+      const a = aEndU + (j / 5) * rimSpan;
+      trackPoints.push(polar(cx, cy, cfg.rOuter, a));
     }
   }
 
-  // Offset by 8 holes so Base (index 0) sits right in the middle of the bottom edge (Slot 0 = bottom)
-  const visualOffset = 8;
-  const trackPoints: Point2D[] = [];
-  for (let i = 0; i < trackLength; i++) {
-    trackPoints.push(rawPoints[(i + visualOffset) % trackLength]);
-  }
-
-  const baseIndices = [0, 16, 32, 48, 64, 80];
   const safeEntranceIndices = baseIndices.map((b) => (b - 2 + trackLength) % trackLength);
-
   const safePoints: Point2D[][] = [];
   const homePoints: Point2D[][] = [];
   const labelAnchors: Point2D[] = [];
 
-  for (let s = 0; s < 6; s++) {
-    const entrance = trackPoints[safeEntranceIndices[s]];
-    const base = trackPoints[baseIndices[s]];
-
-    // Inward vector toward center (500, 500) from midpoint of this edge
-    const vA = vertices[s];
-    const vB = vertices[(s + 1) % 6];
-    const mid: Point2D = { x: (vA.x + vB.x) / 2, y: (vA.y + vB.y) / 2 };
-    const inDx = cx - mid.x;
-    const inDy = cy - mid.y;
+  for (let s = 0; s < cfg.slotCount; s++) {
+    const entrancePt = trackPoints[safeEntranceIndices[s]];
+    // Inward unit vector from safeEntrance toward center (500, 500)
+    const inDx = cx - entrancePt.x;
+    const inDy = cy - entrancePt.y;
     const inLen = Math.hypot(inDx, inDy);
-    const n: Point2D = { x: inDx / inLen, y: inDy / inLen };
+    const nIn: Point2D = { x: inDx / inLen, y: inDy / inLen };
 
-    // Clockwise tangent along this edge
-    const tDx = vB.x - vA.x;
-    const tDy = vB.y - vA.y;
-    const tLen = Math.hypot(tDx, tDy);
-    const t: Point2D = { x: tDx / tLen, y: tDy / tLen };
-
-    // 4 Safe Zone holes stepping inward from Safe Entrance
     const lane: Point2D[] = [];
     for (let k = 1; k <= 4; k++) {
       lane.push({
-        x: entrance.x + n.x * (k * 36),
-        y: entrance.y + n.y * (k * 36),
+        x: entrancePt.x + nIn.x * (k * cfg.safeStep),
+        y: entrancePt.y + nIn.y * (k * cfg.safeStep),
       });
     }
     safePoints.push(lane);
 
-    // 4 Home nest holes tucked cleanly inside near Base along the tangent
-    const nestCenter: Point2D = {
-      x: base.x + n.x * 68 + t.x * 62,
-      y: base.y + n.y * 68 + t.y * 62,
-    };
-    const nestOffsets: [number, number][] = [
-      [-14, -14],
-      [14, -14],
-      [-14, 14],
-      [14, 14],
+    // Home nest (2x2 rotated diamond) tucked cleanly beside Base along the player's outer area
+    const aBase = base0Angle + s * sectorAngle;
+    const homeAngle = aBase + cfg.homeOffsetAngle;
+    const homeCenter = polar(cx, cy, cfg.homeRadius, homeAngle);
+
+    // Align 2x2 diamond with radial direction
+    const cosA = Math.cos(homeAngle);
+    const sinA = Math.sin(homeAngle);
+    const d = cfg.homeSpacing;
+    const localOffsets: [number, number][] = [
+      [-d, 0],
+      [0, -d],
+      [d, 0],
+      [0, d],
     ];
     homePoints.push(
-      nestOffsets.map(([ox, oy]) => ({
-        x: nestCenter.x + ox,
-        y: nestCenter.y + oy,
+      localOffsets.map(([lx, ly]) => ({
+        x: homeCenter.x + lx * cosA - ly * sinA,
+        y: homeCenter.y + lx * sinA + ly * cosA,
       }))
     );
 
-    const isFlatEdge = Math.abs(n.x) < 0.1;
-    const labelOffset = isFlatEdge ? 66 : 104;
-    labelAnchors.push({
-      x: mid.x - n.x * labelOffset,
-      y: mid.y - n.y * labelOffset,
-    });
+    // Label anchor sits outside the board centered on each player's petal
+    const petalMidAngle = uCenter0 + s * sectorAngle;
+    labelAnchors.push(polar(cx, cy, cfg.labelRadius, petalMidAngle));
   }
 
   return {
-    variant: 'hex6',
-    slotCount: 6,
+    variant: cfg.variant,
+    slotCount: cfg.slotCount,
     sideLength,
     trackLength,
     trackPoints,
@@ -322,9 +220,47 @@ export function buildHex6Geometry(): BoardGeometry {
   };
 }
 
-const SQUARE4_GEOMETRY = buildSquare4Geometry();
-const HEX6_GEOMETRY = buildHex6Geometry();
+const SQUARE4_GEOMETRY = buildPetalGeometry({
+  variant: 'square4',
+  slotCount: 4,
+  rOuter: 406,
+  rControl: 162,
+  rimSpanRatio: 0.3,
+  safeStep: 42,
+  homeOffsetAngle: 0.14,
+  homeRadius: 342,
+  homeSpacing: 23,
+  labelRadius: 505,
+});
 
-export function getBoardGeometry(variant: 'square4' | 'hex6'): BoardGeometry {
-  return variant === 'hex6' ? HEX6_GEOMETRY : SQUARE4_GEOMETRY;
+const PENT5_GEOMETRY = buildPetalGeometry({
+  variant: 'pent5',
+  slotCount: 5,
+  rOuter: 416,
+  rControl: 175,
+  rimSpanRatio: 0.3,
+  safeStep: 38,
+  homeOffsetAngle: 0.12,
+  homeRadius: 356,
+  homeSpacing: 20,
+  labelRadius: 512,
+});
+
+const HEX6_GEOMETRY = buildPetalGeometry({
+  variant: 'hex6',
+  slotCount: 6,
+  rOuter: 424,
+  rControl: 192,
+  rimSpanRatio: 0.31,
+  safeStep: 35,
+  homeOffsetAngle: 0.11,
+  homeRadius: 365,
+  homeSpacing: 18,
+  labelRadius: 518,
+});
+
+export function getBoardGeometry(variant: BoardVariant): BoardGeometry {
+  if (variant === 'pent5') return PENT5_GEOMETRY;
+  if (variant === 'hex6') return HEX6_GEOMETRY;
+  return SQUARE4_GEOMETRY;
 }

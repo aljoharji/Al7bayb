@@ -35,7 +35,7 @@ export interface JackarooRules {
   turnTimerSeconds: number; // 0 = off, 20, 30, 45
 }
 
-export type JackarooModeId = '2p_1v1' | '4p_2v2' | '4p_ffa' | '6p_3v3' | '6p_2v2v2';
+export type JackarooModeId = '2p_1v1' | '4p_2v2' | '4p_ffa' | '5p_ffa' | '6p_3v3' | '6p_2v2v2';
 
 export type JackarooPhase = 'exchange' | 'playing' | 'forced_burn' | 'finished';
 
@@ -44,7 +44,7 @@ export interface JackarooPlayerState {
   name: string;
   avatar: string;
   seatIndex: number; // 0..playerCount-1
-  boardSlot: number; // physical corner/side slot on board (0..3 for 4-board, 0..5 for 6-board)
+  boardSlot: number; // physical corner/side slot on board (0..3 for 4-board, 0..4 for 5-board, 0..5 for 6-board)
   teamIndex: number; // team index (same as seatIndex for FFA/1v1)
   hand: Card[];
   exchangeCardId: string | null; // selected card during 'exchange' phase
@@ -65,8 +65,8 @@ export interface LastActionSummary {
 
 export interface JackarooState {
   modeId: JackarooModeId;
-  boardVariant: 'square4' | 'hex6';
-  trackLength: number; // 76 for square4, 96 for hex6
+  boardVariant: 'square4' | 'pent5' | 'hex6';
+  trackLength: number; // 76 for square4, 95 for pent5, 114 for hex6
   rules: JackarooRules;
   phase: JackarooPhase;
   players: JackarooPlayerState[];
