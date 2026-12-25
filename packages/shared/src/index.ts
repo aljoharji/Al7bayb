@@ -11,4 +11,5 @@ export * from './games/quoridor/index.js';
 export * from './games/paper-soccer/index.js';
 export * from './games/black-hole/index.js';
 export * from './games/fastest-tap/index.js';
+export * from './games/number-race/index.js';
 export { canPlayUnoCard, canJumpInCard, getCardPoints, getCardLabel } from './games/uno/engine.js';

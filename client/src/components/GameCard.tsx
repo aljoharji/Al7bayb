@@ -84,6 +84,16 @@ function renderGameIcon(iconKey: GameCardMeta['iconKey']) {
           <path d="M15.5 6.5L17 8L19.5 5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
       );
+    case 'number-race':
+      return (
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <rect x="3" y="3" width="18" height="18" rx="2.5" stroke="currentColor" strokeWidth="1.8" />
+          <path d="M3 9H21M3 15H21M9 3V21M15 3V21" stroke="currentColor" strokeOpacity="0.3" strokeWidth="1.2" />
+          <path d="M5 5L8 8M8 5L5 8" stroke="#c93b3b" strokeWidth="1.9" strokeLinecap="round" />
+          <path d="M16 16L19 19M19 16L16 19" stroke="#2563eb" strokeWidth="1.9" strokeLinecap="round" />
+          <text x="12" y="14" textAnchor="middle" fill="currentColor" fontSize="6.5" fontWeight="800">25</text>
+        </svg>
+      );
   }
 }
 
