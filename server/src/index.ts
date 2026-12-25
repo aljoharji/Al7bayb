@@ -160,6 +160,23 @@ io.on('connection', (socket) => {
   );
 
   socket.on(
+    'room:color',
+    (
+      payload: { color: string; targetPlayerId?: string },
+      ack?: (res: { ok: boolean; error?: { ar: string; en: string } }) => void
+    ) => {
+      if (!boundRoomCode || !boundPlayerId) return;
+      const res = roomManager.selectColor(
+        boundRoomCode,
+        boundPlayerId,
+        payload.color,
+        payload.targetPlayerId
+      );
+      ack?.(res);
+    }
+  );
+
+  socket.on(
     'room:config',
     (
       payload: { gameId?: string; modeId?: string; rules?: Record<string, unknown> },

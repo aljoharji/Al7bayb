@@ -33,6 +33,15 @@ function renderGameIcon(iconKey: GameCardMeta['iconKey']) {
       return <Layers size={24} />;
     case 'ludo':
       return <Dices size={24} />;
+    case 'knight-chase':
+      return (
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <rect x="3" y="3" width="18" height="18" rx="3" stroke="currentColor" strokeWidth="2" />
+          <path d="M7 7L10 10M10 7L7 10" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+          <path d="M14 14L17 17M17 14L14 17" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+          <path d="M8.5 14.5V16.5H12.5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      );
     case 'spyfall':
       return <Eye size={24} />;
   }

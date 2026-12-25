@@ -3,7 +3,9 @@ import { ArrowRight, ArrowLeft, X, Play } from 'lucide-react';
 import {
   ALL_GAME_CARDS,
   AVATAR_OPTIONS,
+  PLAYER_COLOR_PALETTE,
   getGamePlugin,
+  getPlayerColorHex,
   type GamePlugin,
 } from '@al7bayb/shared';
 import { useI18n } from '../i18n';
@@ -14,7 +16,7 @@ export interface LocalGameConfig {
   gameId: string;
   modeId: string;
   rules: Record<string, unknown>;
-  players: Array<{ id: string; name: string; avatar: string; seatIndex: number; teamIndex: number }>;
+  players: Array<{ id: string; name: string; avatar: string; seatIndex: number; teamIndex: number; color?: string }>;
   useHandoffPrivacy: boolean;
 }
 
@@ -27,14 +29,6 @@ interface HomePageProps {
 
 const DEFAULT_LOCAL_NAMES_AR = ['سالم', 'فهد', 'خالد', 'نواف', 'عمر', 'طلال'];
 const DEFAULT_LOCAL_NAMES_EN = ['Salem', 'Fahad', 'Khalid', 'Nawaf', 'Omar', 'Talal'];
-const SEAT_COLORS = [
-  'var(--marble-0)',
-  'var(--marble-1)',
-  'var(--marble-2)',
-  'var(--marble-3)',
-  'var(--marble-4)',
-  'var(--marble-5)',
-];
 
 export const HomePage: React.FC<HomePageProps> = ({
   onCreateOnlineRoom,
@@ -48,6 +42,7 @@ export const HomePage: React.FC<HomePageProps> = ({
   const [localModeId, setLocalModeId] = useState<string>('4p_2v2');
   const [localRules, setLocalRules] = useState<Record<string, unknown>>({});
   const [localNames, setLocalNames] = useState<string[]>([]);
+  const [localColors, setLocalColors] = useState<string[]>(PLAYER_COLOR_PALETTE.map((c) => c.id));
   const [useHandoffPrivacy, setUseHandoffPrivacy] = useState(true);
 
   const openLocalSetup = (gameId: string) => {
@@ -58,6 +53,7 @@ export const HomePage: React.FC<HomePageProps> = ({
     setLocalRules(plugin.getDefaultRules() as Record<string, unknown>);
     const defaults = lang === 'ar' ? DEFAULT_LOCAL_NAMES_AR : DEFAULT_LOCAL_NAMES_EN;
     setLocalNames([...defaults]);
+    setLocalColors(PLAYER_COLOR_PALETTE.map((c) => c.id));
   };
 
   const handleJoinSubmit = (e: React.FormEvent) => {
@@ -70,6 +66,18 @@ export const HomePage: React.FC<HomePageProps> = ({
   const activeLocalMode =
     localModalPlugin?.modes.find((m) => m.id === localModeId) ?? localModalPlugin?.modes[0];
 
+  const handleSelectLocalColor = (playerIdx: number, colorId: string) => {
+    setLocalColors((prev) => {
+      const next = [...prev];
+      const existingIdx = next.findIndex((c, idx) => idx !== playerIdx && c === colorId);
+      if (existingIdx !== -1) {
+        next[existingIdx] = next[playerIdx];
+      }
+      next[playerIdx] = colorId;
+      return next;
+    });
+  };
+
   const handleStartLocal = () => {
     if (!localModalPlugin || !activeLocalMode) return;
     const defaults = lang === 'ar' ? DEFAULT_LOCAL_NAMES_AR : DEFAULT_LOCAL_NAMES_EN;
@@ -79,6 +87,7 @@ export const HomePage: React.FC<HomePageProps> = ({
       avatar: AVATAR_OPTIONS[i % AVATAR_OPTIONS.length],
       seatIndex: i,
       teamIndex: activeLocalMode.seatTeams[i] ?? i,
+      color: localColors[i] ?? PLAYER_COLOR_PALETTE[i % PLAYER_COLOR_PALETTE.length].id,
     }));
 
     onLaunchLocalGame({
@@ -197,27 +206,59 @@ export const HomePage: React.FC<HomePageProps> = ({
                 const teamIdx = activeLocalMode.seatTeams[i];
                 const teamText =
                   activeLocalMode.teamCount > 0 ? `${t.teamLabel} ${teamIdx + 1}` : t.soloLabel;
+                const playerColorId = localColors[i] ?? PLAYER_COLOR_PALETTE[i % PLAYER_COLOR_PALETTE.length].id;
+                const playerColorHex = getPlayerColorHex(playerColorId, i);
                 return (
-                  <div key={i} className="local-player-row">
-                    <span className="seat-dot" style={{ background: SEAT_COLORS[i] }} />
-                    <input
-                      id={`local-player-name-${i}`}
-                      className="input"
-                      style={{ flex: 1, padding: '8px 12px' }}
-                      value={localNames[i] ?? ''}
-                      onChange={(e) => {
-                        const next = [...localNames];
-                        next[i] = e.target.value;
-                        setLocalNames(next);
-                      }}
-                      placeholder={`${t.playerNameLabel} ${i + 1}`}
-                    />
-                    <span
-                      className="game-tag"
-                      style={{ minWidth: 68, textAlign: 'center', flexShrink: 0 }}
-                    >
-                      {teamText}
-                    </span>
+                  <div key={i} style={{ marginBottom: 10 }}>
+                    <div className="local-player-row" style={{ marginBottom: 6 }}>
+                      <span className="seat-dot" style={{ background: playerColorHex }} />
+                      <input
+                        id={`local-player-name-${i}`}
+                        className="input"
+                        style={{ flex: 1, padding: '8px 12px' }}
+                        value={localNames[i] ?? ''}
+                        onChange={(e) => {
+                          const next = [...localNames];
+                          next[i] = e.target.value;
+                          setLocalNames(next);
+                        }}
+                        placeholder={`${t.playerNameLabel} ${i + 1}`}
+                      />
+                      <span
+                        className="game-tag"
+                        style={{ minWidth: 68, textAlign: 'center', flexShrink: 0 }}
+                      >
+                        {teamText}
+                      </span>
+                    </div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 6, paddingInlineStart: 22, flexWrap: 'wrap' }}>
+                      {PLAYER_COLOR_PALETTE.map((c) => {
+                        const isSelected = playerColorId === c.id;
+                        const takenByOther = localColors.slice(0, activeLocalMode.playerCount).some(
+                          (col, idx) => idx !== i && col === c.id
+                        );
+                        return (
+                          <button
+                            key={c.id}
+                            type="button"
+                            title={loc(c.label)}
+                            aria-label={loc(c.label)}
+                            onClick={() => handleSelectLocalColor(i, c.id)}
+                            style={{
+                              width: 18,
+                              height: 18,
+                              borderRadius: '50%',
+                              background: c.hex,
+                              border: isSelected ? '2px solid var(--text-primary, #fff)' : '2px solid transparent',
+                              outline: isSelected ? `2px solid ${c.hex}` : 'none',
+                              opacity: takenByOther && !isSelected ? 0.35 : 1,
+                              cursor: 'pointer',
+                              padding: 0,
+                            }}
+                          />
+                        );
+                      })}
+                    </div>
                   </div>
                 );
               })}

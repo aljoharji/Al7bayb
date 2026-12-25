@@ -2,7 +2,9 @@ import React, { useState } from 'react';
 import { Copy, Check, LogOut, Play, Crown, Users } from 'lucide-react';
 import {
   ALL_GAME_CARDS,
+  PLAYER_COLOR_PALETTE,
   getGamePlugin,
+  getPlayerColorHex,
   type RoomSnapshot,
 } from '@al7bayb/shared';
 import { useI18n } from '../i18n';
@@ -13,25 +15,18 @@ interface LobbyPageProps {
   room: RoomSnapshot;
   myPlayerId: string;
   onSelectSeat: (seatIndex: number | null) => void;
+  onSelectColor: (color: string, targetPlayerId?: string) => void;
   onUpdateConfig: (patch: { gameId?: string; modeId?: string; rules?: Record<string, unknown> }) => void;
   onStartGame: () => void;
   onLeaveRoom: () => void;
   onNotify: (msg: string) => void;
 }
 
-const SEAT_COLORS = [
-  'var(--marble-0)',
-  'var(--marble-1)',
-  'var(--marble-2)',
-  'var(--marble-3)',
-  'var(--marble-4)',
-  'var(--marble-5)',
-];
-
 export const LobbyPage: React.FC<LobbyPageProps> = ({
   room,
   myPlayerId,
   onSelectSeat,
+  onSelectColor,
   onUpdateConfig,
   onStartGame,
   onLeaveRoom,
@@ -180,37 +175,105 @@ export const LobbyPage: React.FC<LobbyPageProps> = ({
                   const teamText =
                     mode.teamCount > 0 ? `${t.teamLabel} ${teamIdx + 1}` : t.soloLabel;
                   const canClick = !occupant || (isHost && !isMine);
+                  const canEditColor = Boolean(occupant && (isMine || isHost));
+                  const seatColorHex = getPlayerColorHex(occupant?.color, seatIdx);
 
                   return (
-                    <button
-                      key={seatIdx}
-                      id={`seat-slot-${seatIdx}`}
-                      type="button"
-                      disabled={!canClick}
-                      className={`seat-card ${isMine ? 'mine' : ''}`}
-                      onClick={() => onSelectSeat(seatIdx)}
-                    >
-                      <div className="seat-info">
+                    <div key={seatIdx} className={`seat-card ${isMine ? 'mine' : ''}`} style={{ flexDirection: 'column', alignItems: 'stretch', gap: 8 }}>
+                      <button
+                        id={`seat-slot-${seatIdx}`}
+                        type="button"
+                        disabled={!canClick}
+                        onClick={() => onSelectSeat(seatIdx)}
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'space-between',
+                          gap: 10,
+                          width: '100%',
+                          background: 'none',
+                          border: 'none',
+                          padding: 0,
+                          color: 'inherit',
+                          textAlign: 'inherit',
+                          cursor: canClick ? 'pointer' : 'default',
+                        }}
+                      >
+                        <div className="seat-info">
+                          <div
+                            className="seat-avatar"
+                            style={{ borderColor: seatColorHex, boxShadow: `0 0 0 2px ${seatColorHex}33` }}
+                          >
+                            {occupant ? occupant.avatar : '+'}
+                          </div>
+                          <div style={{ minWidth: 0 }}>
+                            <div className="seat-name" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                              {occupant && (
+                                <span
+                                  style={{
+                                    width: 10,
+                                    height: 10,
+                                    borderRadius: '50%',
+                                    background: seatColorHex,
+                                    display: 'inline-block',
+                                    flexShrink: 0,
+                                  }}
+                                />
+                              )}
+                              <span>{occupant ? occupant.name : t.seatEmpty}</span>
+                            </div>
+                            <div className="seat-meta">
+                              {teamText}
+                              {occupant?.isHost ? ` · ${t.hostBadge}` : ''}
+                              {isMine ? ` · ${t.youBadge}` : ''}
+                              {occupant && !occupant.connected ? ` · ${t.offlineBadge}` : ''}
+                            </div>
+                          </div>
+                        </div>
+                        {occupant?.isHost && <Crown size={15} style={{ color: 'var(--accent)', flexShrink: 0 }} />}
+                      </button>
+
+                      {canEditColor && occupant && (
                         <div
-                          className="seat-avatar"
-                          style={{ borderColor: SEAT_COLORS[seatIdx % SEAT_COLORS.length] }}
+                          style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: 6,
+                            paddingTop: 6,
+                            borderTop: '1px solid var(--border-subtle, rgba(128,128,128,0.16))',
+                            flexWrap: 'wrap',
+                          }}
                         >
-                          {occupant ? occupant.avatar : '+'}
+                          {PLAYER_COLOR_PALETTE.map((c) => {
+                            const activeColor = (occupant.color ?? PLAYER_COLOR_PALETTE[seatIdx % PLAYER_COLOR_PALETTE.length].id) === c.id;
+                            const takenByOther = room.players.some(
+                              (p) => p.id !== occupant.id && p.seatIndex !== null && p.color === c.id
+                            );
+                            return (
+                              <button
+                                key={c.id}
+                                type="button"
+                                title={loc(c.label)}
+                                aria-label={loc(c.label)}
+                                onClick={() => onSelectColor(c.id, occupant.id)}
+                                style={{
+                                  width: 20,
+                                  height: 20,
+                                  borderRadius: '50%',
+                                  background: c.hex,
+                                  border: activeColor ? '2.5px solid var(--text-primary, #fff)' : '2px solid transparent',
+                                  outline: activeColor ? `2px solid ${c.hex}` : 'none',
+                                  opacity: takenByOther && !activeColor ? 0.35 : 1,
+                                  cursor: 'pointer',
+                                  padding: 0,
+                                  transition: 'transform 0.12s ease',
+                                }}
+                              />
+                            );
+                          })}
                         </div>
-                        <div style={{ minWidth: 0 }}>
-                          <div className="seat-name">
-                            {occupant ? occupant.name : t.seatEmpty}
-                          </div>
-                          <div className="seat-meta">
-                            {teamText}
-                            {occupant?.isHost ? ` · ${t.hostBadge}` : ''}
-                            {isMine ? ` · ${t.youBadge}` : ''}
-                            {occupant && !occupant.connected ? ` · ${t.offlineBadge}` : ''}
-                          </div>
-                        </div>
-                      </div>
-                      {occupant?.isHost && <Crown size={15} style={{ color: 'var(--accent)', flexShrink: 0 }} />}
-                    </button>
+                      )}
+                    </div>
                   );
                 })}
               </div>

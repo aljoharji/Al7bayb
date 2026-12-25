@@ -13,10 +13,37 @@ export interface PlayerProfile {
   avatar: string;
 }
 
+export interface PlayerColorOption {
+  id: string;
+  hex: string;
+  label: LocalizedText;
+}
+
+export const PLAYER_COLOR_PALETTE: PlayerColorOption[] = [
+  { id: 'red', hex: '#E11D48', label: { ar: 'أحمر', en: 'Red' } },
+  { id: 'blue', hex: '#2563EB', label: { ar: 'أزرق', en: 'Blue' } },
+  { id: 'emerald', hex: '#059669', label: { ar: 'أخضر', en: 'Emerald' } },
+  { id: 'amber', hex: '#D97706', label: { ar: 'كهرماني', en: 'Amber' } },
+  { id: 'purple', hex: '#7C3AED', label: { ar: 'بنفسجي', en: 'Purple' } },
+  { id: 'cyan', hex: '#0891B2', label: { ar: 'سماوي', en: 'Cyan' } },
+  { id: 'pink', hex: '#DB2777', label: { ar: 'وردي', en: 'Pink' } },
+  { id: 'slate', hex: '#475569', label: { ar: 'رمادي', en: 'Slate' } },
+];
+
+export function getPlayerColorHex(colorId?: string, fallbackIndex = 0): string {
+  if (colorId) {
+    const found = PLAYER_COLOR_PALETTE.find((c) => c.id === colorId);
+    if (found) return found.hex;
+    if (colorId.startsWith('#')) return colorId;
+  }
+  return PLAYER_COLOR_PALETTE[fallbackIndex % PLAYER_COLOR_PALETTE.length].hex;
+}
+
 export interface RoomPlayer {
   id: string;
   name: string;
   avatar: string;
+  color?: string;
   connected: boolean;
   isHost: boolean;
   seatIndex: number | null; // 0..maxPlayers-1 when seated

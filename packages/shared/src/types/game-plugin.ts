@@ -49,7 +49,7 @@ export interface GameCardMeta {
   maxPlayers: number;
   estimatedMinutes: string;
   accentToken: string; // subtle muted accent key
-  iconKey: 'jackaroo' | 'lines-and-boxes' | 'baloot' | 'uno' | 'ludo' | 'spyfall' | 'raht_feiha';
+  iconKey: 'jackaroo' | 'lines-and-boxes' | 'baloot' | 'uno' | 'ludo' | 'spyfall' | 'raht_feiha' | 'knight-chase';
   tags: LocalizedText[];
 }
 
@@ -71,7 +71,7 @@ export interface GamePlugin<TState = unknown, TAction = unknown, TRules = Record
   createInitialState(params: {
     modeId: string;
     rules: TRules;
-    players: Array<{ id: string; name: string; avatar: string; seatIndex: number; teamIndex: number }>;
+    players: Array<{ id: string; name: string; avatar: string; seatIndex: number; teamIndex: number; color?: string }>;
     seed?: number;
   }): TState;
   applyAction(state: TState, playerId: string, action: TAction): {

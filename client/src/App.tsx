@@ -429,6 +429,7 @@ export const App: React.FC = () => {
       }
       const needsHandoff =
         localSession.config.gameId !== 'lines-and-boxes' &&
+        localSession.config.gameId !== 'knight-chase' &&
         localSession.config.useHandoffPrivacy &&
         !isFinished &&
         localSession.revealedForTurnKey !== turnKey;
@@ -520,6 +521,15 @@ export const App: React.FC = () => {
             socket.emit('room:seat', { seatIndex }, (res: { ok: boolean; error?: { ar: string; en: string } }) => {
               if (!res.ok && res.error) showToast(loc(res.error), true);
             });
+          }}
+          onSelectColor={(color, targetPlayerId) => {
+            socket.emit(
+              'room:color',
+              { color, targetPlayerId },
+              (res: { ok: boolean; error?: { ar: string; en: string } }) => {
+                if (!res.ok && res.error) showToast(loc(res.error), true);
+              }
+            );
           }}
           onUpdateConfig={(patch) => {
             socket.emit('room:config', patch, (res: { ok: boolean; error?: { ar: string; en: string } }) => {

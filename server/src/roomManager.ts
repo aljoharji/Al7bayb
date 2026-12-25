@@ -1,5 +1,6 @@
 import {
   getGamePlugin,
+  PLAYER_COLOR_PALETTE,
   QUICK_REACTIONS,
   type ChatMessage,
   type GameEngineEvent,
@@ -393,6 +394,56 @@ export class RoomManager {
 
     player.seatIndex = seatIndex;
     player.teamIndex = mode.seatTeams[seatIndex] ?? seatIndex;
+    if (!player.color) {
+      const usedColors = new Set(
+        Array.from(room.players.values())
+          .filter((p) => p.id !== playerId && p.color)
+          .map((p) => p.color!)
+      );
+      const preferred = PLAYER_COLOR_PALETTE[seatIndex % PLAYER_COLOR_PALETTE.length].id;
+      player.color = !usedColors.has(preferred)
+        ? preferred
+        : PLAYER_COLOR_PALETTE.find((c) => !usedColors.has(c.id))?.id ?? preferred;
+    }
+    this.callbacks.onRoomUpdated(room.code);
+    return { ok: true };
+  }
+
+  public selectColor(
+    code: string,
+    requesterId: string,
+    color: string,
+    targetPlayerId?: string
+  ): { ok: boolean; error?: LocalizedText } {
+    const room = this.rooms.get(code.toUpperCase());
+    if (!room || room.status !== 'lobby') {
+      return { ok: false, error: { ar: 'لا يمكن تغيير اللون أثناء اللعب', en: 'Cannot change color during a game' } };
+    }
+    const targetId = targetPlayerId ?? requesterId;
+    if (targetId !== requesterId && room.hostId !== requesterId) {
+      return { ok: false, error: { ar: 'فقط اللاعب نفسه أو المضيف يقدر يغيّر اللون', en: 'Only the player or host can change this color' } };
+    }
+    const player = room.players.get(targetId);
+    if (!player) return { ok: false };
+
+    if (!PLAYER_COLOR_PALETTE.some((c) => c.id === color)) {
+      return { ok: false, error: { ar: 'اللون غير متاح', en: 'Invalid color' } };
+    }
+
+    const takenBy = Array.from(room.players.values()).find(
+      (p) => p.id !== targetId && p.seatIndex !== null && p.color === color
+    );
+    if (takenBy) {
+      // Swap colors if the requester already has a color, otherwise block duplicate
+      if (player.color) {
+        takenBy.color = player.color;
+      } else {
+        return { ok: false, error: { ar: 'هذا اللون مختار من لاعب آخر', en: 'Color already taken by another player' } };
+      }
+    }
+
+    player.color = color;
+    room.lastActivityAt = Date.now();
     this.callbacks.onRoomUpdated(room.code);
     return { ok: true };
   }
@@ -470,6 +521,7 @@ export class RoomManager {
         avatar: p.avatar,
         seatIndex: p.seatIndex!,
         teamIndex: mode.seatTeams[p.seatIndex!] ?? p.seatIndex!,
+        color: p.color ?? PLAYER_COLOR_PALETTE[p.seatIndex! % PLAYER_COLOR_PALETTE.length].id,
       })),
       seed,
     });

@@ -3,6 +3,7 @@ import { JackarooGame } from './jackaroo/JackarooGame';
 import { RahtFeihaGame } from './raht_feiha/RahtFeihaGame';
 import { LinesAndBoxesGame } from './lines-and-boxes/LinesAndBoxesGame';
 import { UnoGame } from './uno/UnoGame';
+import { KnightChaseGame } from './knight-chase/KnightChaseGame';
 
 /**
  * Frontend Modular Game Registry.
@@ -14,6 +15,7 @@ export const GAME_COMPONENTS: Record<string, React.ComponentType<any>> = {
   raht_feiha: RahtFeihaGame,
   'lines-and-boxes': LinesAndBoxesGame,
   uno: UnoGame,
+  'knight-chase': KnightChaseGame,
 };
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
