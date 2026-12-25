@@ -119,6 +119,7 @@
 
 .qr-board-frame {
   position: relative;
+  direction: ltr;
   width: min(100%, 540px);
   aspect-ratio: 1 / 1;
   background: #14171c;
