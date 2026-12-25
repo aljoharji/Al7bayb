@@ -74,6 +74,16 @@ function renderGameIcon(iconKey: GameCardMeta['iconKey']) {
           <circle cx="17.6" cy="17.5" r="2.2" stroke="currentColor" strokeWidth="1.7" />
         </svg>
       );
+    case 'fastest-tap':
+      return (
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <rect x="3" y="3" width="8" height="8" rx="2" stroke="currentColor" strokeWidth="1.8" />
+          <rect x="13" y="3" width="8" height="8" rx="2" fill="currentColor" fillOpacity="0.22" stroke="currentColor" strokeWidth="1.8" />
+          <rect x="3" y="13" width="8" height="8" rx="2" stroke="currentColor" strokeWidth="1.8" />
+          <rect x="13" y="13" width="8" height="8" rx="2" stroke="currentColor" strokeWidth="1.8" />
+          <path d="M15.5 6.5L17 8L19.5 5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      );
   }
 }
 

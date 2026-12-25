@@ -331,7 +331,12 @@ export const App: React.FC = () => {
     if (!plugin) return;
 
     const activePlayer = getLocalActivePlayer(localSession);
-    const res = plugin.applyAction(localSession.rawState, activePlayer.id, action);
+    const explicitPlayerId =
+      action && typeof action === 'object' && 'playerId' in action && typeof (action as { playerId?: unknown }).playerId === 'string'
+        ? (action as { playerId: string }).playerId
+        : null;
+    const actorId = explicitPlayerId ?? activePlayer.id;
+    const res = plugin.applyAction(localSession.rawState, actorId, action);
     if (res.error) {
       showToast(loc(res.error), true);
       return;
