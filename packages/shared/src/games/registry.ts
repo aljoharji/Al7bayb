@@ -9,6 +9,7 @@ import { PaperSoccerPlugin } from './paper-soccer/index.js';
 import { BlackHolePlugin } from './black-hole/index.js';
 import { FastestTapPlugin } from './fastest-tap/index.js';
 import { NumberRacePlugin } from './number-race/index.js';
+import { BeachTowelsPlugin } from './beach-towels/index.js';
 
 /**
  * Playable Game Plugins Registry.
@@ -26,6 +27,7 @@ export const PLAYABLE_GAMES: Record<string, GamePlugin<any, any, any>> = {
   'black-hole': BlackHolePlugin,
   'fastest-tap': FastestTapPlugin,
   'number-race': NumberRacePlugin,
+  'beach-towels': BeachTowelsPlugin,
 };
 
 /**

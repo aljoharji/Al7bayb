@@ -437,6 +437,7 @@ export const App: React.FC = () => {
         localSession.config.gameId !== 'knight-chase' &&
         localSession.config.gameId !== 'quoridor' &&
         localSession.config.gameId !== 'paper-soccer' &&
+        localSession.config.gameId !== 'beach-towels' &&
         localSession.config.useHandoffPrivacy &&
         !isFinished &&
         localSession.revealedForTurnKey !== turnKey;

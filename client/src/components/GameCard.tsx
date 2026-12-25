@@ -74,6 +74,15 @@ function renderGameIcon(iconKey: GameCardMeta['iconKey']) {
           <circle cx="17.6" cy="17.5" r="2.2" stroke="currentColor" strokeWidth="1.7" />
         </svg>
       );
+    case 'beach-towels':
+      return (
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <rect x="3" y="3" width="18" height="18" rx="3" stroke="currentColor" strokeWidth="1.8" />
+          <path d="M9 3V21M15 3V21M3 9H21M3 15H21" stroke="currentColor" strokeOpacity="0.28" strokeWidth="1.2" />
+          <rect x="4.5" y="4.5" width="3" height="9" rx="1.2" fill="currentColor" fillOpacity="0.8" />
+          <rect x="10.5" y="10.5" width="9" height="3" rx="1.2" stroke="currentColor" strokeWidth="1.8" fill="currentColor" fillOpacity="0.25" />
+        </svg>
+      );
     case 'fastest-tap':
       return (
         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
