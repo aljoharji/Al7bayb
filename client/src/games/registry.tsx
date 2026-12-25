@@ -10,6 +10,7 @@ import { BlackHoleGame } from './black-hole/BlackHoleGame';
 import { FastestTapGame } from './fastest-tap/FastestTapGame';
 import { NumberRaceGame } from './number-race/NumberRaceGame';
 import { BeachTowelsGame } from './beach-towels/BeachTowelsGame';
+import { DoubleBingoGame } from './double-bingo/DoubleBingoGame';
 
 /**
  * Frontend Modular Game Registry.
@@ -28,6 +29,7 @@ export const GAME_COMPONENTS: Record<string, React.ComponentType<any>> = {
   'fastest-tap': FastestTapGame,
   'number-race': NumberRaceGame,
   'beach-towels': BeachTowelsGame,
+  'double-bingo': DoubleBingoGame,
 };
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any

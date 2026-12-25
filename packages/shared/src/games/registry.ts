@@ -10,6 +10,7 @@ import { BlackHolePlugin } from './black-hole/index.js';
 import { FastestTapPlugin } from './fastest-tap/index.js';
 import { NumberRacePlugin } from './number-race/index.js';
 import { BeachTowelsPlugin } from './beach-towels/index.js';
+import { DoubleBingoPlugin } from './double-bingo/index.js';
 
 /**
  * Playable Game Plugins Registry.
@@ -28,6 +29,7 @@ export const PLAYABLE_GAMES: Record<string, GamePlugin<any, any, any>> = {
   'fastest-tap': FastestTapPlugin,
   'number-race': NumberRacePlugin,
   'beach-towels': BeachTowelsPlugin,
+  'double-bingo': DoubleBingoPlugin,
 };
 
 /**

@@ -103,6 +103,16 @@ function renderGameIcon(iconKey: GameCardMeta['iconKey']) {
           <text x="12" y="14" textAnchor="middle" fill="currentColor" fontSize="6.5" fontWeight="800">25</text>
         </svg>
       );
+    case 'double-bingo':
+      return (
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <rect x="3" y="3" width="18" height="18" rx="3" stroke="currentColor" strokeWidth="1.8" />
+          <path d="M3 9H21M3 15H21M9 3V21M15 3V21" stroke="currentColor" strokeOpacity="0.28" strokeWidth="1.2" />
+          <path d="M4.5 6H19.5" stroke="#2563EB" strokeWidth="2.3" strokeLinecap="round" />
+          <path d="M6 4.5V19.5" stroke="#E11D48" strokeWidth="2.3" strokeLinecap="round" />
+          <circle cx="12" cy="12" r="2" fill="currentColor" />
+        </svg>
+      );
   }
 }
 
