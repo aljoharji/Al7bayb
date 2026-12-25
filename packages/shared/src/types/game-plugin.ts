@@ -49,7 +49,7 @@ export interface GameCardMeta {
   maxPlayers: number;
   estimatedMinutes: string;
   accentToken: string; // subtle muted accent key
-  iconKey: 'jackaroo' | 'baloot' | 'uno' | 'ludo' | 'spyfall' | 'raht_feiha';
+  iconKey: 'jackaroo' | 'lines-and-boxes' | 'baloot' | 'uno' | 'ludo' | 'spyfall' | 'raht_feiha';
   tags: LocalizedText[];
 }
 

@@ -34,12 +34,11 @@ interface ToastState {
 
 interface ActiveLocalSession {
   config: LocalGameConfig;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  rawState: any;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  history: any[];
+  rawState: unknown;
+  history: unknown[];
   revealedForTurnKey: string | null;
   reactions: QuickReaction[];
+  turnDeadline: number | null;
 }
 
 export const App: React.FC = () => {
@@ -253,6 +252,14 @@ export const App: React.FC = () => {
     window.history.replaceState({}, '', url.toString());
   };
 
+  const computeLocalDeadline = useCallback((config: LocalGameConfig, rawState: unknown): number | null => {
+    const plugin = getGamePlugin(config.gameId);
+    if (!plugin) return null;
+    if ((rawState as { phase?: string })?.phase === 'finished') return null;
+    const secs = plugin.getTurnTimerSeconds(config.rules);
+    return secs > 0 ? Date.now() + secs * 1000 : null;
+  }, []);
+
   const handleLaunchLocalGame = (config: LocalGameConfig) => {
     const plugin = getGamePlugin(config.gameId);
     if (!plugin) return;
@@ -260,7 +267,7 @@ export const App: React.FC = () => {
       modeId: config.modeId,
       rules: config.rules,
       players: config.players,
-    }) as JackarooState;
+    });
 
     soundEngine.play('card');
     setLocalSession({
@@ -269,12 +276,40 @@ export const App: React.FC = () => {
       history: [],
       revealedForTurnKey: config.useHandoffPrivacy ? null : 'open',
       reactions: [],
+      turnDeadline: computeLocalDeadline(config, rawState),
     });
   };
 
+  // Local turn timer auto-timeout
+  useEffect(() => {
+    if (!localSession || !localSession.turnDeadline) return;
+    const plugin = getGamePlugin(localSession.config.gameId);
+    if (!plugin || !plugin.onTurnTimeout) return;
+    if ((localSession.rawState as { phase?: string })?.phase === 'finished') return;
+
+    const delay = Math.max(50, localSession.turnDeadline - Date.now());
+    const timer = setTimeout(() => {
+      setLocalSession((prev) => {
+        if (!prev || !plugin.onTurnTimeout) return prev;
+        if ((prev.rawState as { phase?: string })?.phase === 'finished') return prev;
+        const out = plugin.onTurnTimeout(prev.rawState);
+        playEventsSound(out.events);
+        return {
+          ...prev,
+          history: [...prev.history.slice(-14), prev.rawState],
+          rawState: out.state,
+          turnDeadline: computeLocalDeadline(prev.config, out.state),
+        };
+      });
+    }, delay);
+
+    return () => clearTimeout(timer);
+  }, [localSession?.turnDeadline, localSession?.rawState, computeLocalDeadline, playEventsSound]);
+
   // Determine active local viewer player (handles Jackaroo exchange/forced_burn or generic plugin turn)
   const getLocalActivePlayer = (session: ActiveLocalSession) => {
-    const st = session.rawState;
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const st = session.rawState as any;
     if (session.config.gameId === 'jackaroo') {
       if (st.phase === 'exchange') {
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -288,8 +323,7 @@ export const App: React.FC = () => {
     return session.config.players.find((p) => p.id === activeId) ?? session.config.players[0];
   };
 
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const handleLocalAction = (action: any) => {
+  const handleLocalAction = (action: unknown) => {
     if (!localSession) return;
     const plugin = getGamePlugin(localSession.config.gameId);
     if (!plugin) return;
@@ -307,6 +341,7 @@ export const App: React.FC = () => {
             ...prev,
             history: [...prev.history.slice(-14), prev.rawState],
             rawState: res.state,
+            turnDeadline: computeLocalDeadline(prev.config, res.state),
           }
         : null
     );
@@ -321,6 +356,7 @@ export const App: React.FC = () => {
         ...prev,
         rawState: previousState,
         history: nextHistory,
+        turnDeadline: computeLocalDeadline(prev.config, previousState),
       };
     });
   };
@@ -383,7 +419,8 @@ export const App: React.FC = () => {
         activePlayer.id
       );
 
-      const raw = localSession.rawState;
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const raw = localSession.rawState as any;
       const exchangeCount =
         localSession.config.gameId === 'jackaroo' && Array.isArray(raw.players)
           ? // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -392,8 +429,9 @@ export const App: React.FC = () => {
       const discardLen = Array.isArray(raw.discardPile) ? raw.discardPile.length : 0;
       const turnKey = `${raw.phase}_${activePlayer.id}_${discardLen}_${exchangeCount}_${raw.turnCount ?? 0}`;
       const needsHandoff =
+        localSession.config.gameId !== 'lines-and-boxes' &&
         localSession.config.useHandoffPrivacy &&
-        localSession.rawState.phase !== 'finished' &&
+        raw.phase !== 'finished' &&
         localSession.revealedForTurnKey !== turnKey;
 
       return (
@@ -402,9 +440,9 @@ export const App: React.FC = () => {
           state={sanitized}
           viewerPlayerId={activePlayer.id}
           isHost={true}
-          turnDeadline={null}
+          turnDeadline={localSession.turnDeadline}
           undoRequest={null}
-          canUndo={localSession.history.length > 0}
+          canUndo={localSession.history.length > 0 && localSession.config.rules.allowUndo !== false}
           chat={[]}
           reactions={localSession.reactions}
           showHandoff={

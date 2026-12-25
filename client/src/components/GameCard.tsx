@@ -16,6 +16,17 @@ function renderGameIcon(iconKey: GameCardMeta['iconKey']) {
       return <Compass size={24} />;
     case 'raht_feiha':
       return <Flame size={24} />;
+    case 'lines-and-boxes':
+      return (
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <rect x="5" y="5" width="14" height="14" rx="2" fill="currentColor" fillOpacity="0.16" />
+          <path d="M5 5H19M5 5V19M19 5V19M5 19H19" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
+          <circle cx="5" cy="5" r="2.2" fill="currentColor" />
+          <circle cx="19" cy="5" r="2.2" fill="currentColor" />
+          <circle cx="5" cy="19" r="2.2" fill="currentColor" />
+          <circle cx="19" cy="19" r="2.2" fill="currentColor" />
+        </svg>
+      );
     case 'baloot':
       return <Spade size={24} />;
     case 'uno':
