@@ -8,4 +8,5 @@ export * from './games/uno/index.js';
 export * from './games/uno/types.js';
 export * from './games/knight-chase/index.js';
 export * from './games/quoridor/index.js';
+export * from './games/paper-soccer/index.js';
 export { canPlayUnoCard, canJumpInCard, getCardPoints, getCardLabel } from './games/uno/engine.js';
