@@ -430,6 +430,7 @@ export const App: React.FC = () => {
       const needsHandoff =
         localSession.config.gameId !== 'lines-and-boxes' &&
         localSession.config.gameId !== 'knight-chase' &&
+        localSession.config.gameId !== 'quoridor' &&
         localSession.config.useHandoffPrivacy &&
         !isFinished &&
         localSession.revealedForTurnKey !== turnKey;

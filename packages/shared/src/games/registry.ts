@@ -4,6 +4,7 @@ import { RahtFeihaPlugin } from './raht_feiha/index.js';
 import { LinesAndBoxesPlugin } from './lines-and-boxes/index.js';
 import { UnoPlugin } from './uno/index.js';
 import { KnightChasePlugin } from './knight-chase/index.js';
+import { QuoridorPlugin } from './quoridor/index.js';
 
 /**
  * Playable Game Plugins Registry.
@@ -16,6 +17,7 @@ export const PLAYABLE_GAMES: Record<string, GamePlugin<any, any, any>> = {
   'lines-and-boxes': LinesAndBoxesPlugin,
   uno: UnoPlugin,
   'knight-chase': KnightChasePlugin,
+  quoridor: QuoridorPlugin,
 };
 
 /**

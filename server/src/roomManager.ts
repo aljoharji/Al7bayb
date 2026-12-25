@@ -185,6 +185,16 @@ export class RoomManager {
     }
   }
 
+  private assignFreeColor(room: InternalRoom, player: RoomPlayer): void {
+    const taken = new Set(
+      Array.from(room.players.values())
+        .filter((p) => p.id !== player.id && p.color)
+        .map((p) => p.color!)
+    );
+    const free = PLAYER_COLOR_PALETTE.find((c) => !taken.has(c.hex));
+    player.color = free ? free.hex : PLAYER_COLOR_PALETTE[0].hex;
+  }
+
   public createRoom(params: {
     socketId: string;
     playerId: string;
@@ -215,6 +225,7 @@ export class RoomManager {
       id: params.playerId,
       name: params.name.trim() || 'لاعب',
       avatar: params.avatar || '☕',
+      color: PLAYER_COLOR_PALETTE[0].hex,
       connected: true,
       isHost: true,
       seatIndex: 0,
@@ -296,6 +307,7 @@ export class RoomManager {
     if (room.status === 'lobby') {
       this.assignFreeSeat(room, newPlayer);
     }
+    this.assignFreeColor(room, newPlayer);
 
     room.players.set(params.playerId, newPlayer);
     room.socketToPlayer.set(params.socketId, params.playerId);
