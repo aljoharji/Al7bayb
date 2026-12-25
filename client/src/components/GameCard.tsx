@@ -63,6 +63,17 @@ function renderGameIcon(iconKey: GameCardMeta['iconKey']) {
           <circle cx="12" cy="6" r="2.2" stroke="currentColor" strokeWidth="1.6" />
         </svg>
       );
+    case 'black-hole':
+      return (
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <circle cx="12" cy="5.5" r="2.2" stroke="currentColor" strokeWidth="1.7" />
+          <circle cx="9.2" cy="11.5" r="2.2" stroke="currentColor" strokeWidth="1.7" />
+          <circle cx="14.8" cy="11.5" r="2.2" fill="currentColor" />
+          <circle cx="6.4" cy="17.5" r="2.2" stroke="currentColor" strokeWidth="1.7" />
+          <circle cx="12" cy="17.5" r="2.2" stroke="currentColor" strokeWidth="1.7" />
+          <circle cx="17.6" cy="17.5" r="2.2" stroke="currentColor" strokeWidth="1.7" />
+        </svg>
+      );
   }
 }
 

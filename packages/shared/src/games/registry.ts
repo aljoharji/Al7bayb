@@ -6,6 +6,7 @@ import { UnoPlugin } from './uno/index.js';
 import { KnightChasePlugin } from './knight-chase/index.js';
 import { QuoridorPlugin } from './quoridor/index.js';
 import { PaperSoccerPlugin } from './paper-soccer/index.js';
+import { BlackHolePlugin } from './black-hole/index.js';
 
 /**
  * Playable Game Plugins Registry.
@@ -20,6 +21,7 @@ export const PLAYABLE_GAMES: Record<string, GamePlugin<any, any, any>> = {
   'knight-chase': KnightChasePlugin,
   quoridor: QuoridorPlugin,
   'paper-soccer': PaperSoccerPlugin,
+  'black-hole': BlackHolePlugin,
 };
 
 /**

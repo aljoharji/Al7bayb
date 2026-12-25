@@ -6,6 +6,7 @@ import { UnoGame } from './uno/UnoGame';
 import { KnightChaseGame } from './knight-chase/KnightChaseGame';
 import { QuoridorGame } from './quoridor/QuoridorGame';
 import { PaperSoccerGame } from './paper-soccer/PaperSoccerGame';
+import { BlackHoleGame } from './black-hole/BlackHoleGame';
 
 /**
  * Frontend Modular Game Registry.
@@ -20,6 +21,7 @@ export const GAME_COMPONENTS: Record<string, React.ComponentType<any>> = {
   'knight-chase': KnightChaseGame,
   quoridor: QuoridorGame,
   'paper-soccer': PaperSoccerGame,
+  'black-hole': BlackHoleGame,
 };
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
