@@ -1,5 +1,6 @@
 import type { GameCardMeta, GamePlugin } from '../types/game-plugin.js';
 import { JackarooPlugin } from './jackaroo/index.js';
+import { RahtFeihaPlugin } from './raht_feiha/index.js';
 
 /**
  * Playable Game Plugins Registry.
@@ -8,6 +9,7 @@ import { JackarooPlugin } from './jackaroo/index.js';
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export const PLAYABLE_GAMES: Record<string, GamePlugin<any, any, any>> = {
   jackaroo: JackarooPlugin,
+  raht_feiha: RahtFeihaPlugin,
 };
 
 /**

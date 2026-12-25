@@ -34,8 +34,10 @@ interface ToastState {
 
 interface ActiveLocalSession {
   config: LocalGameConfig;
-  rawState: JackarooState;
-  history: JackarooState[];
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  rawState: any;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  history: any[];
   revealedForTurnKey: string | null;
   reactions: QuickReaction[];
 }
@@ -136,13 +138,18 @@ export const App: React.FC = () => {
 
       // Record browser lifetime stats once when an online match finishes
       if (snapshot.status === 'finished' && snapshot.gameState) {
-        const gs = snapshot.gameState as SanitizedJackarooState;
-        const finishKey = `${snapshot.code}_${gs.roundNumber}_${gs.discardPile.length}`;
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const gs = snapshot.gameState as any;
+        const roundOrTurn = gs.roundNumber ?? gs.turnCount ?? 0;
+        const discardLen = Array.isArray(gs.discardPile) ? gs.discardPile.length : 0;
+        const finishKey = `${snapshot.code}_${roundOrTurn}_${discardLen}`;
         if (lastRecordedRoomFinishRef.current !== finishKey) {
           lastRecordedRoomFinishRef.current = finishKey;
-          const me = gs.players.find((p) => p.id === profile.id);
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          const me = Array.isArray(gs.players) ? gs.players.find((p: any) => p.id === profile.id) : null;
+          const winners: string[] = Array.isArray(gs.winnerPlayerIds) ? gs.winnerPlayerIds : [];
           if (me) {
-            recordLifetimeMatch(gs.winnerPlayerIds.includes(profile.id), me.kills);
+            recordLifetimeMatch(winners.includes(profile.id), me.kills ?? me.attacksPlayed ?? 0);
           }
         }
       }
@@ -265,17 +272,24 @@ export const App: React.FC = () => {
     });
   };
 
-  // Determine active local viewer player (handles exchange phase 1-by-1 and normal/forced_burn turns)
+  // Determine active local viewer player (handles Jackaroo exchange/forced_burn or generic plugin turn)
   const getLocalActivePlayer = (session: ActiveLocalSession) => {
     const st = session.rawState;
-    if (st.phase === 'exchange') {
-      return st.players.find((p) => p.exchangeCardId === null) ?? st.players[0];
+    if (session.config.gameId === 'jackaroo') {
+      if (st.phase === 'exchange') {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        return st.players.find((p: any) => p.exchangeCardId === null) ?? st.players[0];
+      }
+      const seat = st.phase === 'forced_burn' ? (st.forcedBurnTargetSeat ?? st.currentTurnSeat) : st.currentTurnSeat;
+      return st.players[seat] ?? st.players[0];
     }
-    const seat = st.phase === 'forced_burn' ? (st.forcedBurnTargetSeat ?? st.currentTurnSeat) : st.currentTurnSeat;
-    return st.players[seat] ?? st.players[0];
+    const plugin = getGamePlugin(session.config.gameId);
+    const activeId = plugin?.getCurrentTurnPlayerId(st);
+    return session.config.players.find((p) => p.id === activeId) ?? session.config.players[0];
   };
 
-  const handleLocalAction = (action: JackarooAction) => {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const handleLocalAction = (action: any) => {
     if (!localSession) return;
     const plugin = getGamePlugin(localSession.config.gameId);
     if (!plugin) return;
@@ -292,7 +306,7 @@ export const App: React.FC = () => {
         ? {
             ...prev,
             history: [...prev.history.slice(-14), prev.rawState],
-            rawState: res.state as JackarooState,
+            rawState: res.state,
           }
         : null
     );
@@ -367,9 +381,16 @@ export const App: React.FC = () => {
       const sanitized = plugin.sanitizeStateForPlayer(
         localSession.rawState,
         activePlayer.id
-      ) as SanitizedJackarooState;
+      );
 
-      const turnKey = `${localSession.rawState.phase}_${activePlayer.id}_${localSession.rawState.discardPile.length}_${localSession.rawState.players.filter((p) => p.exchangeCardId !== null).length}`;
+      const raw = localSession.rawState;
+      const exchangeCount =
+        localSession.config.gameId === 'jackaroo' && Array.isArray(raw.players)
+          ? // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            raw.players.filter((p: any) => p.exchangeCardId !== null).length
+          : 0;
+      const discardLen = Array.isArray(raw.discardPile) ? raw.discardPile.length : 0;
+      const turnKey = `${raw.phase}_${activePlayer.id}_${discardLen}_${exchangeCount}_${raw.turnCount ?? 0}`;
       const needsHandoff =
         localSession.config.useHandoffPrivacy &&
         localSession.rawState.phase !== 'finished' &&
@@ -424,7 +445,7 @@ export const App: React.FC = () => {
           canUndo={onlineRoom.status === 'playing' && !onlineRoom.undoRequest}
           chat={onlineRoom.chat}
           reactions={onlineReactions}
-          onAction={(action) => {
+          onAction={(action: unknown) => {
             socket.emit('game:action', action, (res: { ok: boolean; error?: { ar: string; en: string } }) => {
               if (!res.ok && res.error) showToast(loc(res.error), true);
             });
@@ -434,9 +455,9 @@ export const App: React.FC = () => {
               if (!res.ok && res.error) showToast(loc(res.error), true);
             });
           }}
-          onRespondUndo={(approve) => socket.emit('room:undo_respond', { approve })}
-          onSendReaction={(reactionId) => socket.emit('room:reaction', { reactionId })}
-          onSendChat={(text) => socket.emit('room:chat', { text })}
+          onRespondUndo={(approve: boolean) => socket.emit('room:undo_respond', { approve })}
+          onSendReaction={(reactionId: string) => socket.emit('room:reaction', { reactionId })}
+          onSendChat={(text: string) => socket.emit('room:chat', { text })}
           onReturnToLobby={() => {
             socket.emit('room:return_lobby', (res: { ok: boolean; error?: { ar: string; en: string } }) => {
               if (!res.ok && res.error) showToast(loc(res.error), true);

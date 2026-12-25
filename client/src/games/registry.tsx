@@ -1,5 +1,6 @@
 import type React from 'react';
 import { JackarooGame, type GameComponentProps } from './jackaroo/JackarooGame';
+import { RahtFeihaGame } from './raht_feiha/RahtFeihaGame';
 
 /**
  * Frontend Modular Game Registry.
@@ -8,8 +9,10 @@ import { JackarooGame, type GameComponentProps } from './jackaroo/JackarooGame';
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export const GAME_COMPONENTS: Record<string, React.ComponentType<any>> = {
   jackaroo: JackarooGame,
+  raht_feiha: RahtFeihaGame,
 };
 
-export function getGameComponent(gameId: string): React.ComponentType<GameComponentProps> | undefined {
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export function getGameComponent(gameId: string): React.ComponentType<any> | undefined {
   return GAME_COMPONENTS[gameId];
 }

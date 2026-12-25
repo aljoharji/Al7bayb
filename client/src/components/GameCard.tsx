@@ -1,5 +1,5 @@
 import React from 'react';
-import { Globe, Smartphone, Spade, Layers, Dices, Eye, Compass } from 'lucide-react';
+import { Globe, Smartphone, Spade, Layers, Dices, Eye, Compass, Flame } from 'lucide-react';
 import type { GameCardMeta } from '@al7bayb/shared';
 import { useI18n } from '../i18n';
 
@@ -14,6 +14,8 @@ function renderGameIcon(iconKey: GameCardMeta['iconKey']) {
   switch (iconKey) {
     case 'jackaroo':
       return <Compass size={24} />;
+    case 'raht_feiha':
+      return <Flame size={24} />;
     case 'baloot':
       return <Spade size={24} />;
     case 'uno':
