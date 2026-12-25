@@ -14,4 +14,5 @@ export * from './games/fastest-tap/index.js';
 export * from './games/number-race/index.js';
 export * from './games/beach-towels/index.js';
 export * from './games/double-bingo/index.js';
+export * from './games/guess-who/index.js';
 export { canPlayUnoCard, canJumpInCard, getCardPoints, getCardLabel } from './games/uno/engine.js';

@@ -113,6 +113,15 @@ function renderGameIcon(iconKey: GameCardMeta['iconKey']) {
           <circle cx="12" cy="12" r="2" fill="currentColor" />
         </svg>
       );
+    case 'guess-who':
+      return (
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <rect x="3" y="3" width="18" height="18" rx="4" fill="currentColor" fillOpacity="0.14" stroke="currentColor" strokeWidth="1.8" />
+          <circle cx="12" cy="9.5" r="3" stroke="currentColor" strokeWidth="1.8" />
+          <path d="M7.5 18c0-2.5 2-4 4.5-4s4.5 1.5 4.5 4" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+          <path d="M17.5 6.5h2M18.5 5.5v2" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+        </svg>
+      );
   }
 }
 
