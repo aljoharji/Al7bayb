@@ -5,6 +5,7 @@ import './styles/global.css';
 import './styles/hub.css';
 import './styles/lobby.css';
 import './styles/jackaroo.css';
+import './styles/uno.css';
 import { I18nProvider } from './i18n';
 import { App } from './App';
 

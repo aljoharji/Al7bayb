@@ -576,8 +576,8 @@ export class RoomManager {
   public requestUndo(code: string, playerId: string): { ok: boolean; error?: LocalizedText } {
     const room = this.rooms.get(code.toUpperCase());
     if (!room || room.status !== 'playing') return { ok: false };
-    if (room.rules.allowUndo === false) {
-      return { ok: false, error: { ar: 'التراجع غير مفعّل في قوانين هذه الجلسة', en: 'Undo is disabled in room rules' } };
+    if (room.gameId === 'uno' || room.rules.allowUndo === false) {
+      return { ok: false, error: { ar: 'التراجع غير مفعّل في هذه اللعبة', en: 'Undo is disabled for this game' } };
     }
     if (room.undoStack.length === 0) {
       return { ok: false, error: { ar: 'لا توجد حركة سابقة للتراجع عنها', en: 'No previous move to undo' } };

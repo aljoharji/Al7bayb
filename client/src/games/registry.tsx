@@ -1,7 +1,8 @@
 import type React from 'react';
-import { JackarooGame, type GameComponentProps } from './jackaroo/JackarooGame';
+import { JackarooGame } from './jackaroo/JackarooGame';
 import { RahtFeihaGame } from './raht_feiha/RahtFeihaGame';
 import { LinesAndBoxesGame } from './lines-and-boxes/LinesAndBoxesGame';
+import { UnoGame } from './uno/UnoGame';
 
 /**
  * Frontend Modular Game Registry.
@@ -12,6 +13,7 @@ export const GAME_COMPONENTS: Record<string, React.ComponentType<any>> = {
   jackaroo: JackarooGame,
   raht_feiha: RahtFeihaGame,
   'lines-and-boxes': LinesAndBoxesGame,
+  uno: UnoGame,
 };
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any

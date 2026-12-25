@@ -193,7 +193,7 @@ export const LobbyPage: React.FC<LobbyPageProps> = ({
                       <div className="seat-info">
                         <div
                           className="seat-avatar"
-                          style={{ borderColor: SEAT_COLORS[seatIdx] }}
+                          style={{ borderColor: SEAT_COLORS[seatIdx % SEAT_COLORS.length] }}
                         >
                           {occupant ? occupant.avatar : '+'}
                         </div>

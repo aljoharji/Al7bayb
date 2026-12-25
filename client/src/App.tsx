@@ -306,21 +306,23 @@ export const App: React.FC = () => {
     return () => clearTimeout(timer);
   }, [localSession?.turnDeadline, localSession?.rawState, computeLocalDeadline, playEventsSound]);
 
-  // Determine active local viewer player (handles Jackaroo exchange/forced_burn or generic plugin turn)
+  // Determine active local viewer player using the game plugin (with Jackaroo exchange/forced_burn support)
   const getLocalActivePlayer = (session: ActiveLocalSession) => {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const st = session.rawState as any;
+    const plugin = getGamePlugin(session.config.gameId);
+    const activeId = plugin?.getCurrentTurnPlayerId(session.rawState);
+    if (activeId) {
+      const found = session.config.players.find((p) => p.id === activeId);
+      if (found) return found;
+    }
     if (session.config.gameId === 'jackaroo') {
+      const st = session.rawState as JackarooState;
       if (st.phase === 'exchange') {
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        return st.players.find((p: any) => p.exchangeCardId === null) ?? st.players[0];
+        return st.players.find((p) => p.exchangeCardId === null) ?? st.players[0];
       }
       const seat = st.phase === 'forced_burn' ? (st.forcedBurnTargetSeat ?? st.currentTurnSeat) : st.currentTurnSeat;
       return st.players[seat] ?? st.players[0];
     }
-    const plugin = getGamePlugin(session.config.gameId);
-    const activeId = plugin?.getCurrentTurnPlayerId(st);
-    return session.config.players.find((p) => p.id === activeId) ?? session.config.players[0];
+    return session.config.players[0];
   };
 
   const handleLocalAction = (action: unknown) => {
@@ -414,24 +416,21 @@ export const App: React.FC = () => {
       if (!plugin || !GameComp) return null;
 
       const activePlayer = getLocalActivePlayer(localSession);
-      const sanitized = plugin.sanitizeStateForPlayer(
-        localSession.rawState,
-        activePlayer.id
-      );
+      const sanitized = plugin.sanitizeStateForPlayer(localSession.rawState, activePlayer.id);
+      const isFinished = plugin.getMatchSummary(localSession.rawState) !== null;
 
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const raw = localSession.rawState as any;
-      const exchangeCount =
-        localSession.config.gameId === 'jackaroo' && Array.isArray(raw.players)
-          ? // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            raw.players.filter((p: any) => p.exchangeCardId !== null).length
-          : 0;
-      const discardLen = Array.isArray(raw.discardPile) ? raw.discardPile.length : 0;
-      const turnKey = `${raw.phase}_${activePlayer.id}_${discardLen}_${exchangeCount}_${raw.turnCount ?? 0}`;
+      let turnKey = `${activePlayer.id}`;
+      if (localSession.config.gameId === 'jackaroo') {
+        const jState = localSession.rawState as JackarooState;
+        turnKey = `${jState.phase}_${activePlayer.id}_${jState.discardPile.length}_${jState.players.filter((p) => p.exchangeCardId !== null).length}`;
+      } else {
+        const rawObj = localSession.rawState as { phase?: string; discardPile?: unknown[]; turnCount?: number };
+        turnKey = `${rawObj.phase ?? ''}_${activePlayer.id}_${rawObj.discardPile?.length ?? 0}_${rawObj.turnCount ?? 0}`;
+      }
       const needsHandoff =
         localSession.config.gameId !== 'lines-and-boxes' &&
         localSession.config.useHandoffPrivacy &&
-        raw.phase !== 'finished' &&
+        !isFinished &&
         localSession.revealedForTurnKey !== turnKey;
 
       return (

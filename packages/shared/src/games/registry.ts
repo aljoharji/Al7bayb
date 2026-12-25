@@ -2,6 +2,7 @@ import type { GameCardMeta, GamePlugin } from '../types/game-plugin.js';
 import { JackarooPlugin } from './jackaroo/index.js';
 import { RahtFeihaPlugin } from './raht_feiha/index.js';
 import { LinesAndBoxesPlugin } from './lines-and-boxes/index.js';
+import { UnoPlugin } from './uno/index.js';
 
 /**
  * Playable Game Plugins Registry.
@@ -12,6 +13,7 @@ export const PLAYABLE_GAMES: Record<string, GamePlugin<any, any, any>> = {
   jackaroo: JackarooPlugin,
   raht_feiha: RahtFeihaPlugin,
   'lines-and-boxes': LinesAndBoxesPlugin,
+  uno: UnoPlugin,
 };
 
 /**
@@ -35,25 +37,6 @@ export const COMING_SOON_GAMES: GameCardMeta[] = [
     tags: [
       { ar: '4 لاعبين', en: '4 Players' },
       { ar: 'فرق 2 ضد 2', en: '2v2 Teams' },
-    ],
-  },
-  {
-    id: 'uno',
-    status: 'coming_soon',
-    title: { ar: 'أونو', en: 'UNO' },
-    subtitle: { ar: 'سحب +4 وتغيير الاتجاه والتكديس', en: 'Stacking +4s, reverses & fast rounds' },
-    description: {
-      ar: 'جولات سريعة مع خيارات التكديس وقطع الدور وقوانين الجلسة الخاصة.',
-      en: 'Fast rounds with stackable draw cards, jump-ins, and custom house rules.',
-    },
-    minPlayers: 2,
-    maxPlayers: 8,
-    estimatedMinutes: '10–20',
-    accentToken: 'sage',
-    iconKey: 'uno',
-    tags: [
-      { ar: '2 – 8 لاعبين', en: '2–8 Players' },
-      { ar: 'جولات سريعة', en: 'Quick Rounds' },
     ],
   },
   {
