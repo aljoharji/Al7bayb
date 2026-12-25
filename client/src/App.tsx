@@ -1,0 +1,530 @@
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  getGamePlugin,
+  QUICK_REACTIONS,
+  type GameEngineEvent,
+  type JackarooAction,
+  type JackarooState,
+  type PlayerProfile,
+  type QuickReaction,
+  type RoomSnapshot,
+  type SanitizedJackarooState,
+  type ThemeId,
+} from '@al7bayb/shared';
+import { useI18n } from './i18n';
+import { getSocket } from './lib/socket';
+import { soundEngine } from './lib/sound';
+import {
+  loadPlayerProfile,
+  loadStoredTheme,
+  recordLifetimeMatch,
+  savePlayerProfile,
+  saveStoredTheme,
+} from './lib/storage';
+import { Navbar } from './components/Navbar';
+import { ProfileModal } from './components/ProfileModal';
+import { HomePage, type LocalGameConfig } from './pages/HomePage';
+import { LobbyPage } from './pages/LobbyPage';
+import { getGameComponent } from './games/registry';
+
+interface ToastState {
+  text: string;
+  isError?: boolean;
+}
+
+interface ActiveLocalSession {
+  config: LocalGameConfig;
+  rawState: JackarooState;
+  history: JackarooState[];
+  revealedForTurnKey: string | null;
+  reactions: QuickReaction[];
+}
+
+export const App: React.FC = () => {
+  const { loc, lang } = useI18n();
+  const [profile, setProfile] = useState<PlayerProfile>(() => loadPlayerProfile());
+  const [profileModalOpen, setProfileModalOpen] = useState(false);
+  const [pendingActionAfterProfile, setPendingActionAfterProfile] = useState<(() => void) | null>(null);
+
+  const [theme, setTheme] = useState<ThemeId>(() => loadStoredTheme());
+  const [muted, setMuted] = useState<boolean>(() => soundEngine.isMuted());
+  const [toast, setToast] = useState<ToastState | null>(null);
+
+  const [onlineRoom, setOnlineRoom] = useState<RoomSnapshot | null>(null);
+  const [onlineReactions, setOnlineReactions] = useState<QuickReaction[]>([]);
+  const [localSession, setLocalSession] = useState<ActiveLocalSession | null>(null);
+
+  const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const lastRecordedRoomFinishRef = useRef<string | null>(null);
+  const activeRoomCodeRef = useRef<string | null>(null);
+
+  const showToast = useCallback((text: string, isError = false) => {
+    setToast({ text, isError });
+    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    toastTimerRef.current = setTimeout(() => setToast(null), 3200);
+  }, []);
+
+  // Apply calm theme to root HTML element
+  useEffect(() => {
+    document.documentElement.setAttribute('data-theme', theme);
+    saveStoredTheme(theme);
+  }, [theme]);
+
+  const handleToggleMute = () => {
+    const nextMuted = soundEngine.toggleMute();
+    setMuted(nextMuted);
+  };
+
+  // Play subtle audio cues for game events
+  const playEventsSound = useCallback((events: GameEngineEvent[]) => {
+    for (const ev of events) {
+      if (ev.type === 'win') {
+        soundEngine.play('win');
+        return;
+      }
+      if (ev.type === 'eat') {
+        soundEngine.play('eat');
+        return;
+      }
+      if (ev.type === 'burn' || ev.type === 'force_burn') {
+        soundEngine.play('burn');
+        return;
+      }
+      if (ev.type === 'safe') {
+        soundEngine.play('safe');
+        return;
+      }
+      if (ev.type === 'move' || ev.type === 'spawn' || ev.type === 'swap') {
+        soundEngine.play('marble');
+        return;
+      }
+      if (ev.type === 'deal' || ev.type === 'exchange') {
+        soundEngine.play('card');
+        return;
+      }
+    }
+  }, []);
+
+  // Ensure user has picked a display name before joining/creating online room
+  const ensureNamedProfile = useCallback(
+    (onReady: (p: PlayerProfile) => void) => {
+      if (profile.name.trim()) {
+        onReady(profile);
+        return;
+      }
+      setPendingActionAfterProfile(() => () => {
+        const latest = loadPlayerProfile();
+        if (latest.name.trim()) onReady(latest);
+      });
+      setProfileModalOpen(true);
+    },
+    [profile]
+  );
+
+  // Socket.IO realtime listeners + automatic room rejoin on reconnect
+  useEffect(() => {
+    const socket = getSocket();
+
+    const onRoomState = (snapshot: RoomSnapshot) => {
+      setOnlineRoom(snapshot);
+      activeRoomCodeRef.current = snapshot.code;
+      const url = new URL(window.location.href);
+      if (url.searchParams.get('room') !== snapshot.code) {
+        url.searchParams.set('room', snapshot.code);
+        window.history.replaceState({}, '', url.toString());
+      }
+
+      // Record browser lifetime stats once when an online match finishes
+      if (snapshot.status === 'finished' && snapshot.gameState) {
+        const gs = snapshot.gameState as SanitizedJackarooState;
+        const finishKey = `${snapshot.code}_${gs.roundNumber}_${gs.discardPile.length}`;
+        if (lastRecordedRoomFinishRef.current !== finishKey) {
+          lastRecordedRoomFinishRef.current = finishKey;
+          const me = gs.players.find((p) => p.id === profile.id);
+          if (me) {
+            recordLifetimeMatch(gs.winnerPlayerIds.includes(profile.id), me.kills);
+          }
+        }
+      }
+    };
+
+    const onGameEvents = (events: GameEngineEvent[]) => {
+      playEventsSound(events);
+    };
+
+    const onReaction = (rx: QuickReaction) => {
+      soundEngine.play('reaction');
+      setOnlineReactions((prev) => [...prev.slice(-6), rx]);
+      setTimeout(() => {
+        setOnlineReactions((prev) => prev.filter((item) => item.id !== rx.id));
+      }, 3600);
+    };
+
+    const onConnect = () => {
+      if (activeRoomCodeRef.current && profile.name.trim()) {
+        socket.emit('room:join', {
+          code: activeRoomCodeRef.current,
+          playerId: profile.id,
+          name: profile.name,
+          avatar: profile.avatar,
+        });
+      }
+    };
+
+    socket.on('room:state', onRoomState);
+    socket.on('game:events', onGameEvents);
+    socket.on('room:reaction', onReaction);
+    socket.on('connect', onConnect);
+
+    return () => {
+      socket.off('room:state', onRoomState);
+      socket.off('game:events', onGameEvents);
+      socket.off('room:reaction', onReaction);
+      socket.off('connect', onConnect);
+    };
+  }, [profile.id, profile.name, profile.avatar, playEventsSound]);
+
+  // Auto-join room from invite URL (?room=CODE)
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const inviteCode = params.get('room');
+    if (inviteCode && !onlineRoom && !localSession) {
+      ensureNamedProfile((p) => {
+        const socket = getSocket();
+        socket.emit(
+          'room:join',
+          { code: inviteCode, playerId: p.id, name: p.name, avatar: p.avatar },
+          (res: { ok: boolean; error?: { ar: string; en: string } }) => {
+            if (!res.ok && res.error) {
+              showToast(loc(res.error), true);
+            }
+          }
+        );
+      });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const handleCreateOnlineRoom = (gameId: string) => {
+    ensureNamedProfile((p) => {
+      const socket = getSocket();
+      socket.emit(
+        'room:create',
+        { playerId: p.id, name: p.name, avatar: p.avatar, gameId },
+        (res: { ok: boolean; code?: string; error?: { ar: string; en: string } }) => {
+          if (!res.ok && res.error) {
+            showToast(loc(res.error), true);
+          }
+        }
+      );
+    });
+  };
+
+  const handleJoinRoomByCode = (code: string) => {
+    ensureNamedProfile((p) => {
+      const socket = getSocket();
+      socket.emit(
+        'room:join',
+        { code, playerId: p.id, name: p.name, avatar: p.avatar },
+        (res: { ok: boolean; error?: { ar: string; en: string } }) => {
+          if (!res.ok && res.error) {
+            showToast(loc(res.error), true);
+          }
+        }
+      );
+    });
+  };
+
+  const handleLeaveOnlineRoom = () => {
+    const socket = getSocket();
+    socket.emit('room:leave');
+    activeRoomCodeRef.current = null;
+    setOnlineRoom(null);
+    setOnlineReactions([]);
+    const url = new URL(window.location.href);
+    url.searchParams.delete('room');
+    window.history.replaceState({}, '', url.toString());
+  };
+
+  const handleLaunchLocalGame = (config: LocalGameConfig) => {
+    const plugin = getGamePlugin(config.gameId);
+    if (!plugin) return;
+    const rawState = plugin.createInitialState({
+      modeId: config.modeId,
+      rules: config.rules,
+      players: config.players,
+    }) as JackarooState;
+
+    soundEngine.play('card');
+    setLocalSession({
+      config,
+      rawState,
+      history: [],
+      revealedForTurnKey: config.useHandoffPrivacy ? null : 'open',
+      reactions: [],
+    });
+  };
+
+  // Determine active local viewer player (handles exchange phase 1-by-1 and normal/forced_burn turns)
+  const getLocalActivePlayer = (session: ActiveLocalSession) => {
+    const st = session.rawState;
+    if (st.phase === 'exchange') {
+      return st.players.find((p) => p.exchangeCardId === null) ?? st.players[0];
+    }
+    const seat = st.phase === 'forced_burn' ? (st.forcedBurnTargetSeat ?? st.currentTurnSeat) : st.currentTurnSeat;
+    return st.players[seat] ?? st.players[0];
+  };
+
+  const handleLocalAction = (action: JackarooAction) => {
+    if (!localSession) return;
+    const plugin = getGamePlugin(localSession.config.gameId);
+    if (!plugin) return;
+
+    const activePlayer = getLocalActivePlayer(localSession);
+    const res = plugin.applyAction(localSession.rawState, activePlayer.id, action);
+    if (res.error) {
+      showToast(loc(res.error), true);
+      return;
+    }
+    playEventsSound(res.events);
+    setLocalSession((prev) =>
+      prev
+        ? {
+            ...prev,
+            history: [...prev.history.slice(-14), prev.rawState],
+            rawState: res.state as JackarooState,
+          }
+        : null
+    );
+  };
+
+  const handleLocalUndo = () => {
+    setLocalSession((prev) => {
+      if (!prev || prev.history.length === 0) return prev;
+      const nextHistory = [...prev.history];
+      const previousState = nextHistory.pop()!;
+      return {
+        ...prev,
+        rawState: previousState,
+        history: nextHistory,
+      };
+    });
+  };
+
+  const handleLocalReaction = (reactionId: string) => {
+    if (!localSession) return;
+    const preset = QUICK_REACTIONS.find((r) => r.id === reactionId);
+    if (!preset) return;
+    const actor = getLocalActivePlayer(localSession);
+    soundEngine.play('reaction');
+    const rx: QuickReaction = {
+      id: `lrx_${Date.now()}`,
+      playerId: actor.id,
+      playerName: actor.name,
+      reactionId: preset.id,
+      label: preset.label,
+      emoji: preset.emoji,
+      timestamp: Date.now(),
+    };
+    setLocalSession((prev) => (prev ? { ...prev, reactions: [...prev.reactions.slice(-5), rx] } : null));
+    setTimeout(() => {
+      setLocalSession((prev) =>
+        prev ? { ...prev, reactions: prev.reactions.filter((x) => x.id !== rx.id) } : null
+      );
+    }, 3200);
+  };
+
+  const handleGoHome = () => {
+    if (localSession) {
+      setLocalSession(null);
+      return;
+    }
+    if (onlineRoom) {
+      handleLeaveOnlineRoom();
+    }
+  };
+
+  const handleSaveProfile = (next: PlayerProfile) => {
+    savePlayerProfile(next);
+    setProfile(next);
+    setProfileModalOpen(false);
+    if (pendingActionAfterProfile) {
+      const fn = pendingActionAfterProfile;
+      setPendingActionAfterProfile(null);
+      fn();
+    }
+  };
+
+  // Render active view: Local Game | Online Game | Online Lobby | Home Hub
+  const renderMainContent = () => {
+    // 1. Local Same-Device Game
+    if (localSession) {
+      const plugin = getGamePlugin(localSession.config.gameId);
+      const GameComp = getGameComponent(localSession.config.gameId);
+      if (!plugin || !GameComp) return null;
+
+      const activePlayer = getLocalActivePlayer(localSession);
+      const sanitized = plugin.sanitizeStateForPlayer(
+        localSession.rawState,
+        activePlayer.id
+      ) as SanitizedJackarooState;
+
+      const turnKey = `${localSession.rawState.phase}_${activePlayer.id}_${localSession.rawState.discardPile.length}_${localSession.rawState.players.filter((p) => p.exchangeCardId !== null).length}`;
+      const needsHandoff =
+        localSession.config.useHandoffPrivacy &&
+        localSession.rawState.phase !== 'finished' &&
+        localSession.revealedForTurnKey !== turnKey;
+
+      return (
+        <GameComp
+          mode="local"
+          state={sanitized}
+          viewerPlayerId={activePlayer.id}
+          isHost={true}
+          turnDeadline={null}
+          undoRequest={null}
+          canUndo={localSession.history.length > 0}
+          chat={[]}
+          reactions={localSession.reactions}
+          showHandoff={
+            needsHandoff
+              ? {
+                  playerName: activePlayer.name,
+                  avatar: activePlayer.avatar,
+                  onReveal: () =>
+                    setLocalSession((prev) =>
+                      prev ? { ...prev, revealedForTurnKey: turnKey } : null
+                    ),
+                }
+              : null
+          }
+          onAction={handleLocalAction}
+          onUndo={handleLocalUndo}
+          onSendReaction={handleLocalReaction}
+          onReturnToLobby={() => setLocalSession(null)}
+          onPlayAgain={() => handleLaunchLocalGame(localSession.config)}
+        />
+      );
+    }
+
+    // 2. Online Active Game / Finished Game
+    if (onlineRoom && (onlineRoom.status === 'playing' || onlineRoom.status === 'finished') && onlineRoom.gameState) {
+      const GameComp = getGameComponent(onlineRoom.gameId);
+      if (!GameComp) return null;
+      const socket = getSocket();
+
+      return (
+        <GameComp
+          mode="online"
+          state={onlineRoom.gameState as SanitizedJackarooState}
+          viewerPlayerId={profile.id}
+          isHost={onlineRoom.hostId === profile.id}
+          turnDeadline={onlineRoom.turnDeadline}
+          undoRequest={onlineRoom.undoRequest}
+          canUndo={onlineRoom.status === 'playing' && !onlineRoom.undoRequest}
+          chat={onlineRoom.chat}
+          reactions={onlineReactions}
+          onAction={(action) => {
+            socket.emit('game:action', action, (res: { ok: boolean; error?: { ar: string; en: string } }) => {
+              if (!res.ok && res.error) showToast(loc(res.error), true);
+            });
+          }}
+          onUndo={() => {
+            socket.emit('room:undo_request', (res: { ok: boolean; error?: { ar: string; en: string } }) => {
+              if (!res.ok && res.error) showToast(loc(res.error), true);
+            });
+          }}
+          onRespondUndo={(approve) => socket.emit('room:undo_respond', { approve })}
+          onSendReaction={(reactionId) => socket.emit('room:reaction', { reactionId })}
+          onSendChat={(text) => socket.emit('room:chat', { text })}
+          onReturnToLobby={() => {
+            socket.emit('room:return_lobby', (res: { ok: boolean; error?: { ar: string; en: string } }) => {
+              if (!res.ok && res.error) showToast(loc(res.error), true);
+            });
+          }}
+          onPlayAgain={() => {
+            socket.emit('room:start', (res: { ok: boolean; error?: { ar: string; en: string } }) => {
+              if (!res.ok && res.error) showToast(loc(res.error), true);
+            });
+          }}
+        />
+      );
+    }
+
+    // 3. Online Lobby
+    if (onlineRoom) {
+      const socket = getSocket();
+      return (
+        <LobbyPage
+          room={onlineRoom}
+          myPlayerId={profile.id}
+          onSelectSeat={(seatIndex) => {
+            socket.emit('room:seat', { seatIndex }, (res: { ok: boolean; error?: { ar: string; en: string } }) => {
+              if (!res.ok && res.error) showToast(loc(res.error), true);
+            });
+          }}
+          onUpdateConfig={(patch) => {
+            socket.emit('room:config', patch, (res: { ok: boolean; error?: { ar: string; en: string } }) => {
+              if (!res.ok && res.error) showToast(loc(res.error), true);
+            });
+          }}
+          onStartGame={() => {
+            socket.emit('room:start', (res: { ok: boolean; error?: { ar: string; en: string } }) => {
+              if (!res.ok && res.error) showToast(loc(res.error), true);
+            });
+          }}
+          onLeaveRoom={handleLeaveOnlineRoom}
+          onNotify={(msg) => showToast(msg)}
+        />
+      );
+    }
+
+    // 4. Home Hub
+    return (
+      <HomePage
+        onCreateOnlineRoom={handleCreateOnlineRoom}
+        onJoinRoomByCode={handleJoinRoomByCode}
+        onLaunchLocalGame={handleLaunchLocalGame}
+        onNotify={(msg) => showToast(msg)}
+      />
+    );
+  };
+
+  return (
+    <>
+      <Navbar
+        profile={profile}
+        theme={theme}
+        muted={muted}
+        onChangeTheme={setTheme}
+        onToggleMute={handleToggleMute}
+        onOpenProfile={() => setProfileModalOpen(true)}
+        onGoHome={handleGoHome}
+      />
+
+      {renderMainContent()}
+
+      {profileModalOpen && (
+        <ProfileModal
+          profile={profile}
+          requireName={Boolean(pendingActionAfterProfile)}
+          onSave={handleSaveProfile}
+          onClose={() => {
+            setProfileModalOpen(false);
+            setPendingActionAfterProfile(null);
+          }}
+        />
+      )}
+
+      {toast && (
+        <div
+          key={`${toast.text}_${lang}`}
+          role="status"
+          className={`toast-banner ${toast.isError ? 'error' : ''}`}
+        >
+          {toast.text}
+        </div>
+      )}
+    </>
+  );
+};

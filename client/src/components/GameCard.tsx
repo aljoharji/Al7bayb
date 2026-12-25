@@ -1,0 +1,92 @@
+import React from 'react';
+import { Globe, Smartphone, Spade, Layers, Dices, Eye, Compass } from 'lucide-react';
+import type { GameCardMeta } from '@al7bayb/shared';
+import { useI18n } from '../i18n';
+
+interface GameCardProps {
+  game: GameCardMeta;
+  featured?: boolean;
+  onCreateOnline: (gameId: string) => void;
+  onStartLocal: (gameId: string) => void;
+}
+
+function renderGameIcon(iconKey: GameCardMeta['iconKey']) {
+  switch (iconKey) {
+    case 'jackaroo':
+      return <Compass size={24} />;
+    case 'baloot':
+      return <Spade size={24} />;
+    case 'uno':
+      return <Layers size={24} />;
+    case 'ludo':
+      return <Dices size={24} />;
+    case 'spyfall':
+      return <Eye size={24} />;
+  }
+}
+
+export const GameCard: React.FC<GameCardProps> = ({
+  game,
+  featured = false,
+  onCreateOnline,
+  onStartLocal,
+}) => {
+  const { t, loc } = useI18n();
+  const playable = game.status === 'playable';
+
+  return (
+    <article
+      id={`game-card-${game.id}`}
+      className={`game-card ${playable ? 'playable' : 'coming-soon'} ${featured ? 'featured' : ''}`}
+    >
+      <div>
+        <div className="game-card-top">
+          <div className="game-icon-box" aria-hidden="true">
+            {renderGameIcon(game.iconKey)}
+          </div>
+          <span className={`game-status-tag ${playable ? 'live' : ''}`}>
+            {playable ? t.playableBadge : t.comingSoonBadge}
+          </span>
+        </div>
+
+        <h3 className="game-card-title">{loc(game.title)}</h3>
+        <p className="game-card-subtitle">{loc(game.subtitle)}</p>
+        <p className="game-card-desc">{loc(game.description)}</p>
+
+        <div className="game-tags-row">
+          {game.tags.map((tag, idx) => (
+            <span key={idx} className="game-tag">
+              {loc(tag)}
+            </span>
+          ))}
+          <span className="game-tag">
+            {game.estimatedMinutes} {t.minutes}
+          </span>
+        </div>
+      </div>
+
+      {playable && (
+        <div className="game-card-actions">
+          <button
+            id={`create-online-${game.id}`}
+            type="button"
+            className="btn btn-primary"
+            onClick={() => onCreateOnline(game.id)}
+          >
+            <Globe size={16} />
+            <span>{t.createOnlineRoom}</span>
+          </button>
+          <button
+            id={`start-local-${game.id}`}
+            type="button"
+            className="btn btn-secondary"
+            onClick={() => onStartLocal(game.id)}
+          >
+            <Smartphone size={16} />
+            <span>{t.playLocalDevice}</span>
+          </button>
+        </div>
+      )}
+    </article>
+  );
+};

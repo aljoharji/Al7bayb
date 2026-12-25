@@ -1,0 +1,449 @@
+.game-stage {
+  flex: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 310px;
+  gap: 18px;
+  padding: 16px 20px 28px;
+  max-width: 1380px;
+  width: 100%;
+  margin: 0 auto;
+  align-items: start;
+}
+
+@media (max-width: 1020px) {
+  .game-stage {
+    grid-template-columns: 1fr;
+    padding: 12px 12px 24px;
+    gap: 14px;
+  }
+}
+
+.game-main-col {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+/* Compact top status strip */
+.game-status-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 11px 16px;
+}
+
+.turn-indicator {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 600;
+  font-size: 0.94rem;
+}
+
+.turn-dot {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.turn-timer-pill {
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  background: var(--bg-canvas);
+  border: 1px solid var(--border-strong);
+  font-family: var(--font-en);
+  font-weight: 700;
+  font-size: 0.85rem;
+}
+
+.turn-timer-pill.urgent {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
+/* Board container */
+.board-shell {
+  position: relative;
+  width: 100%;
+  max-width: 720px;
+  margin: 0 auto;
+  aspect-ratio: 1210 / 1104;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  padding: 8px;
+  box-shadow: var(--shadow-soft);
+  user-select: none;
+}
+
+.jackaroo-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* Interactive board highlights */
+.hole-target {
+  cursor: pointer;
+}
+
+.hole-target-ring {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 4;
+  animation: pulseRing 1.3s ease-in-out infinite;
+}
+
+.marble-group {
+  transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.marble-group.clickable {
+  cursor: pointer;
+}
+
+.marble-group.selected .marble-select-ring {
+  opacity: 1;
+}
+
+.marble-select-ring {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 4.5;
+  opacity: 0;
+  transition: opacity var(--transition-fast);
+}
+
+@keyframes pulseRing {
+  0%,
+  100% {
+    opacity: 0.95;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.45;
+    transform: scale(1.12);
+  }
+}
+
+/* Action hint bar under board */
+.action-prompt-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 16px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+}
+
+.action-prompt-text {
+  font-size: 0.9rem;
+  color: var(--text-secondary);
+}
+
+.action-prompt-text strong {
+  color: var(--text-primary);
+}
+
+/* Player Hand Area */
+.hand-dock {
+  padding: 14px 16px;
+}
+
+.hand-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.hand-cards-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}
+
+/* Minimalist Tactile Playing Card */
+.playing-card {
+  position: relative;
+  width: 84px;
+  height: 116px;
+  border-radius: 12px;
+  background: var(--card-paper);
+  color: var(--card-ink);
+  border: 2px solid transparent;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.22);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 7px 8px;
+  transition: transform var(--transition-fast), border-color var(--transition-fast), opacity var(--transition-fast), box-shadow var(--transition-fast);
+  user-select: none;
+}
+
+@media (max-width: 520px) {
+  .playing-card {
+    width: 64px;
+    height: 94px;
+    padding: 5px 6px;
+  }
+}
+
+.playing-card.red {
+  color: var(--card-red);
+}
+
+.playing-card.playable:hover {
+  transform: translateY(-6px);
+  box-shadow: 0 10px 20px rgba(0, 0, 0, 0.28);
+}
+
+.playing-card.selected {
+  transform: translateY(-10px);
+  border-color: var(--accent);
+  box-shadow: 0 12px 24px rgba(0, 0, 0, 0.34);
+}
+
+.playing-card.dimmed {
+  opacity: 0.42;
+}
+
+.card-corner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1;
+  width: fit-content;
+}
+
+.card-rank {
+  font-family: var(--font-en);
+  font-weight: 700;
+  font-size: 1.08rem;
+}
+
+.card-suit {
+  font-size: 0.9rem;
+}
+
+.card-center-suit {
+  font-size: 1.55rem;
+  text-align: center;
+  line-height: 1;
+}
+
+.card-power-hint {
+  font-size: 0.64rem;
+  font-weight: 600;
+  text-align: center;
+  color: var(--card-ink);
+  opacity: 0.72;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Split-7 panel */
+.split-seven-panel {
+  padding: 14px 16px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--accent);
+  border-radius: var(--radius-md);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.split-steps-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.split-step-btn {
+  padding: 6px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-canvas);
+  border: 1px solid var(--border-strong);
+  font-family: var(--font-en);
+  font-weight: 600;
+  font-size: 0.88rem;
+}
+
+.split-step-btn.active {
+  background: var(--accent);
+  color: var(--accent-contrast);
+  border-color: var(--accent);
+}
+
+/* Sidebar (Players, Reactions, Chat, Activity) */
+.game-sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.sidebar-card {
+  padding: 14px 16px;
+}
+
+.players-mini-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.player-mini-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-canvas);
+  border: 1px solid transparent;
+}
+
+.player-mini-row.active-turn {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.player-mini-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.player-mini-name {
+  font-weight: 600;
+  font-size: 0.88rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.player-mini-meta {
+  font-size: 0.74rem;
+  color: var(--text-muted);
+}
+
+/* Quick reactions */
+.reactions-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+
+.reaction-btn {
+  padding: 7px 6px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-canvas);
+  border: 1px solid var(--border-subtle);
+  font-size: 0.78rem;
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  transition: background-color var(--transition-fast), border-color var(--transition-fast);
+}
+
+.reaction-btn:hover {
+  background: var(--bg-elevated);
+  border-color: var(--border-strong);
+}
+
+/* Floating reaction toast on board */
+.reaction-float-stack {
+  position: absolute;
+  top: 16px;
+  inset-inline-start: 16px;
+  z-index: 15;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  pointer-events: none;
+}
+
+.reaction-bubble {
+  padding: 7px 13px;
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--bg-surface) 92%, transparent);
+  border: 1px solid var(--border-strong);
+  box-shadow: var(--shadow-card);
+  font-size: 0.85rem;
+  font-weight: 600;
+  animation: fadeIn 200ms ease;
+}
+
+/* Minimal Chat */
+.chat-messages {
+  max-height: 170px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.chat-item {
+  font-size: 0.83rem;
+  line-height: 1.45;
+  padding: 6px 9px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-canvas);
+}
+
+.chat-form {
+  display: flex;
+  gap: 6px;
+}
+
+/* Local pass-and-play privacy curtain */
+.handoff-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 95;
+  background: color-mix(in srgb, var(--bg-canvas) 96%, transparent);
+  backdrop-filter: blur(12px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.handoff-card {
+  width: 100%;
+  max-width: 400px;
+  padding: 32px 26px;
+  text-align: center;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-soft);
+}
+
+/* Undo request banner */
+.undo-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 14px;
+  background: var(--accent-soft);
+  border: 1px solid var(--accent);
+  border-radius: var(--radius-md);
+  font-size: 0.88rem;
+}

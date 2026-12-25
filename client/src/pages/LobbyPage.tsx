@@ -1,0 +1,247 @@
+import React, { useState } from 'react';
+import { Copy, Check, LogOut, Play, Crown, Users } from 'lucide-react';
+import {
+  ALL_GAME_CARDS,
+  getGamePlugin,
+  type RoomSnapshot,
+} from '@al7bayb/shared';
+import { useI18n } from '../i18n';
+import { RulesConfigurator } from '../components/RulesConfigurator';
+import { SessionScoreboard } from '../components/SessionScoreboard';
+
+interface LobbyPageProps {
+  room: RoomSnapshot;
+  myPlayerId: string;
+  onSelectSeat: (seatIndex: number | null) => void;
+  onUpdateConfig: (patch: { gameId?: string; modeId?: string; rules?: Record<string, unknown> }) => void;
+  onStartGame: () => void;
+  onLeaveRoom: () => void;
+  onNotify: (msg: string) => void;
+}
+
+const SEAT_COLORS = [
+  'var(--marble-0)',
+  'var(--marble-1)',
+  'var(--marble-2)',
+  'var(--marble-3)',
+  'var(--marble-4)',
+  'var(--marble-5)',
+];
+
+export const LobbyPage: React.FC<LobbyPageProps> = ({
+  room,
+  myPlayerId,
+  onSelectSeat,
+  onUpdateConfig,
+  onStartGame,
+  onLeaveRoom,
+  onNotify,
+}) => {
+  const { t, loc } = useI18n();
+  const [copied, setCopied] = useState(false);
+
+  const isHost = room.hostId === myPlayerId;
+  const plugin = getGamePlugin(room.gameId);
+  const mode = plugin?.modes.find((m) => m.id === room.modeId) ?? plugin?.modes[0];
+
+  if (!plugin || !mode) return null;
+
+  const seatedPlayers = room.players.filter((p) => p.seatIndex !== null);
+  const canStart = isHost && seatedPlayers.length === mode.playerCount;
+
+  const handleCopyInvite = async () => {
+    const url = `${window.location.origin}/?room=${room.code}`;
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopied(true);
+      onNotify(t.copied);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      onNotify(url);
+    }
+  };
+
+  return (
+    <main className="lobby-main">
+      <div className="container">
+        {/* Room Header Strip */}
+        <section className="surface lobby-header">
+          <div className="room-code-block">
+            <div>
+              <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>{t.roomCode}</div>
+              <div id="lobby-room-code" className="room-code-value">
+                {room.code}
+              </div>
+            </div>
+
+            <button
+              id="copy-invite-btn"
+              type="button"
+              className="btn btn-secondary btn-sm"
+              onClick={handleCopyInvite}
+            >
+              {copied ? <Check size={15} /> : <Copy size={15} />}
+              <span>{copied ? t.copied : t.copyInviteLink}</span>
+            </button>
+          </div>
+
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+            {isHost ? (
+              <button
+                id="start-online-game-btn"
+                type="button"
+                className="btn btn-primary"
+                disabled={!canStart}
+                onClick={onStartGame}
+              >
+                <Play size={16} />
+                <span>{t.startGame}</span>
+              </button>
+            ) : (
+              <span style={{ fontSize: '0.88rem', color: 'var(--text-secondary)' }}>
+                {t.waitingForHost}
+              </span>
+            )}
+
+            <button
+              id="leave-room-btn"
+              type="button"
+              className="btn btn-ghost btn-sm"
+              onClick={onLeaveRoom}
+            >
+              <LogOut size={15} />
+              <span>{t.leaveRoom}</span>
+            </button>
+          </div>
+        </section>
+
+        <div className="lobby-grid">
+          {/* Left Column: Game Switcher, Mode, Seats, Session Scoreboard */}
+          <div className="lobby-column">
+            {/* Switch game inside room without kicking friends */}
+            <section className="surface panel-card">
+              <h2 className="panel-title">{t.gameInRoom}</h2>
+              <div className="game-switch-strip">
+                {ALL_GAME_CARDS.map((card) => {
+                  const isActive = card.id === room.gameId;
+                  const playable = card.status === 'playable';
+                  return (
+                    <button
+                      key={card.id}
+                      type="button"
+                      disabled={!isHost || !playable}
+                      className={`game-switch-pill ${isActive ? 'active' : ''}`}
+                      onClick={() => onUpdateConfig({ gameId: card.id })}
+                    >
+                      {loc(card.title)} {!playable ? `· ${t.comingSoonBadge}` : ''}
+                    </button>
+                  );
+                })}
+              </div>
+            </section>
+
+            {/* Mode & Player Count */}
+            <section className="surface panel-card">
+              <h2 className="panel-title">{t.modeAndPlayers}</h2>
+              <div className="modes-grid">
+                {plugin.modes.map((m) => (
+                  <button
+                    key={m.id}
+                    id={`lobby-mode-${m.id}`}
+                    type="button"
+                    disabled={!isHost}
+                    className={`mode-tile ${m.id === mode.id ? 'active' : ''}`}
+                    onClick={() => onUpdateConfig({ modeId: m.id })}
+                  >
+                    <span className="mode-tile-title">{loc(m.label)}</span>
+                    <span className="mode-tile-desc">{loc(m.description)}</span>
+                  </button>
+                ))}
+              </div>
+            </section>
+
+            {/* Seats & Teams */}
+            <section className="surface panel-card">
+              <h2 className="panel-title">
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+                  <Users size={17} style={{ color: 'var(--accent)' }} />
+                  <span>{t.seatsTitle}</span>
+                </span>
+                <span style={{ fontSize: '0.84rem', color: 'var(--text-muted)' }}>
+                  {seatedPlayers.length} / {mode.playerCount}
+                </span>
+              </h2>
+
+              <div className="seats-grid">
+                {Array.from({ length: mode.playerCount }, (_, seatIdx) => {
+                  const occupant = room.players.find((p) => p.seatIndex === seatIdx);
+                  const isMine = occupant?.id === myPlayerId;
+                  const teamIdx = mode.seatTeams[seatIdx];
+                  const teamText =
+                    mode.teamCount > 0 ? `${t.teamLabel} ${teamIdx + 1}` : t.soloLabel;
+                  const canClick = !occupant || (isHost && !isMine);
+
+                  return (
+                    <button
+                      key={seatIdx}
+                      id={`seat-slot-${seatIdx}`}
+                      type="button"
+                      disabled={!canClick}
+                      className={`seat-card ${isMine ? 'mine' : ''}`}
+                      onClick={() => onSelectSeat(seatIdx)}
+                    >
+                      <div className="seat-info">
+                        <div
+                          className="seat-avatar"
+                          style={{ borderColor: SEAT_COLORS[seatIdx] }}
+                        >
+                          {occupant ? occupant.avatar : '+'}
+                        </div>
+                        <div style={{ minWidth: 0 }}>
+                          <div className="seat-name">
+                            {occupant ? occupant.name : t.seatEmpty}
+                          </div>
+                          <div className="seat-meta">
+                            {teamText}
+                            {occupant?.isHost ? ` · ${t.hostBadge}` : ''}
+                            {isMine ? ` · ${t.youBadge}` : ''}
+                            {occupant && !occupant.connected ? ` · ${t.offlineBadge}` : ''}
+                          </div>
+                        </div>
+                      </div>
+                      {occupant?.isHost && <Crown size={15} style={{ color: 'var(--accent)', flexShrink: 0 }} />}
+                    </button>
+                  );
+                })}
+              </div>
+
+              {!canStart && isHost && (
+                <p style={{ margin: '12px 0 0', fontSize: '0.84rem', color: 'var(--text-muted)' }}>
+                  {t.needMorePlayers}
+                </p>
+              )}
+            </section>
+
+            {/* Tonight's Session Scoreboard */}
+            <SessionScoreboard stats={room.sessionStats} />
+          </div>
+
+          {/* Right Column: Full Rules Configurator */}
+          <div className="lobby-column">
+            <section className="surface panel-card">
+              <h2 className="panel-title">{t.rulesTitle}</h2>
+              <RulesConfigurator
+                plugin={plugin}
+                mode={mode}
+                rules={room.rules}
+                disabled={!isHost}
+                onChangeRules={(nextRules) => onUpdateConfig({ rules: nextRules })}
+                onNotify={onNotify}
+              />
+            </section>
+          </div>
+        </div>
+      </div>
+    </main>
+  );
+};

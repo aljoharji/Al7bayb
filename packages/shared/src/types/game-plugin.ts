@@ -1,0 +1,94 @@
+import type { LocalizedText } from './platform.js';
+
+export type GameStatus = 'playable' | 'coming_soon';
+
+export interface GameModeOption {
+  id: string;
+  label: LocalizedText;
+  description: LocalizedText;
+  playerCount: number;
+  teamCount: number; // 0 for free-for-all, >0 for teams
+  seatTeams: number[]; // maps seatIndex -> teamIndex (0..teamCount-1), or individual index for FFA
+}
+
+export type RuleFieldType = 'boolean' | 'select' | 'number';
+
+export interface RuleSelectChoice {
+  value: string | number;
+  label: LocalizedText;
+}
+
+export interface RuleFieldSchema {
+  key: string;
+  type: RuleFieldType;
+  label: LocalizedText;
+  description: LocalizedText;
+  category: LocalizedText;
+  defaultValue: boolean | string | number;
+  options?: RuleSelectChoice[];
+  min?: number;
+  max?: number;
+  /** Optional condition: only show when selected mode has teamCount > 0 */
+  teamsOnly?: boolean;
+}
+
+export interface RulePreset {
+  id: string;
+  label: LocalizedText;
+  description: LocalizedText;
+  values: Record<string, boolean | string | number>;
+}
+
+export interface GameCardMeta {
+  id: string;
+  status: GameStatus;
+  title: LocalizedText;
+  subtitle: LocalizedText;
+  description: LocalizedText;
+  minPlayers: number;
+  maxPlayers: number;
+  estimatedMinutes: string;
+  accentToken: string; // subtle muted accent key
+  iconKey: 'jackaroo' | 'baloot' | 'uno' | 'ludo' | 'spyfall';
+  tags: LocalizedText[];
+}
+
+export interface GameMatchSummary {
+  winnerPlayerIds: string[];
+  winnerTeamIndex: number | null;
+  playerKills: Record<string, number>;
+  playerBurns: Record<string, number>;
+}
+
+export interface GamePlugin<TState = unknown, TAction = unknown, TRules = Record<string, unknown>> {
+  meta: GameCardMeta;
+  modes: GameModeOption[];
+  defaultModeId: string;
+  rulesSchema: RuleFieldSchema[];
+  presets: RulePreset[];
+  getDefaultRules(): TRules;
+  normalizeRules(raw: Record<string, unknown>): TRules;
+  createInitialState(params: {
+    modeId: string;
+    rules: TRules;
+    players: Array<{ id: string; name: string; avatar: string; seatIndex: number; teamIndex: number }>;
+    seed?: number;
+  }): TState;
+  applyAction(state: TState, playerId: string, action: TAction): {
+    state: TState;
+    events: GameEngineEvent[];
+    error?: LocalizedText;
+  };
+  sanitizeStateForPlayer(state: TState, viewerPlayerId: string | null): unknown;
+  getCurrentTurnPlayerId(state: TState): string | null;
+  getTurnTimerSeconds(rules: TRules): number;
+  onTurnTimeout?(state: TState): { state: TState; events: GameEngineEvent[] };
+  getMatchSummary(state: TState): GameMatchSummary | null;
+}
+
+export interface GameEngineEvent {
+  type: 'move' | 'spawn' | 'eat' | 'swap' | 'burn' | 'force_burn' | 'exchange' | 'deal' | 'safe' | 'win' | 'undo';
+  actorId?: string;
+  targetId?: string;
+  message: LocalizedText;
+}

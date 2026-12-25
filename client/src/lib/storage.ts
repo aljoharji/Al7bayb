@@ -1,0 +1,159 @@
+import { AVATAR_OPTIONS, type Language, type PlayerProfile, type ThemeId } from '@al7bayb/shared';
+
+const KEYS = {
+  profile: 'al7bayb_profile_v1',
+  theme: 'al7bayb_theme_v1',
+  lang: 'al7bayb_lang_v1',
+  muted: 'al7bayb_muted_v1',
+  stats: 'al7bayb_lifetime_stats_v1',
+  presetPrefix: 'al7bayb_preset_',
+};
+
+export interface LifetimeBrowserStats {
+  gamesPlayed: number;
+  wins: number;
+  kills: number;
+}
+
+function randomId(): string {
+  if (typeof crypto !== 'undefined' && 'randomUUID' in crypto) {
+    return crypto.randomUUID();
+  }
+  return `p_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 9)}`;
+}
+
+export function loadPlayerProfile(): PlayerProfile {
+  try {
+    const raw = localStorage.getItem(KEYS.profile);
+    if (raw) {
+      const parsed = JSON.parse(raw) as Partial<PlayerProfile>;
+      if (parsed.id && parsed.name) {
+        return {
+          id: parsed.id,
+          name: parsed.name,
+          avatar: parsed.avatar || AVATAR_OPTIONS[0],
+        };
+      }
+    }
+  } catch {
+    // ignore storage errors
+  }
+  const fresh: PlayerProfile = {
+    id: randomId(),
+    name: '',
+    avatar: AVATAR_OPTIONS[Math.floor(Math.random() * AVATAR_OPTIONS.length)],
+  };
+  savePlayerProfile(fresh);
+  return fresh;
+}
+
+export function savePlayerProfile(profile: PlayerProfile): void {
+  try {
+    localStorage.setItem(KEYS.profile, JSON.stringify(profile));
+  } catch {
+    // ignore
+  }
+}
+
+export function loadStoredTheme(): ThemeId {
+  try {
+    const t = localStorage.getItem(KEYS.theme) as ThemeId | null;
+    if (t && ['majlis-wood', 'matte-charcoal', 'calm-sand', 'olive-felt'].includes(t)) {
+      return t;
+    }
+  } catch {
+    // ignore
+  }
+  return 'majlis-wood';
+}
+
+export function saveStoredTheme(theme: ThemeId): void {
+  try {
+    localStorage.setItem(KEYS.theme, theme);
+  } catch {
+    // ignore
+  }
+}
+
+export function loadStoredLanguage(): Language {
+  try {
+    const l = localStorage.getItem(KEYS.lang);
+    if (l === 'ar' || l === 'en') return l;
+  } catch {
+    // ignore
+  }
+  return 'ar';
+}
+
+export function saveStoredLanguage(lang: Language): void {
+  try {
+    localStorage.setItem(KEYS.lang, lang);
+  } catch {
+    // ignore
+  }
+}
+
+export function loadSoundMuted(): boolean {
+  try {
+    return localStorage.getItem(KEYS.muted) === '1';
+  } catch {
+    return false;
+  }
+}
+
+export function saveSoundMuted(muted: boolean): void {
+  try {
+    localStorage.setItem(KEYS.muted, muted ? '1' : '0');
+  } catch {
+    // ignore
+  }
+}
+
+export function loadLifetimeStats(): LifetimeBrowserStats {
+  try {
+    const raw = localStorage.getItem(KEYS.stats);
+    if (raw) {
+      const parsed = JSON.parse(raw) as Partial<LifetimeBrowserStats>;
+      return {
+        gamesPlayed: parsed.gamesPlayed ?? 0,
+        wins: parsed.wins ?? 0,
+        kills: parsed.kills ?? 0,
+      };
+    }
+  } catch {
+    // ignore
+  }
+  return { gamesPlayed: 0, wins: 0, kills: 0 };
+}
+
+export function recordLifetimeMatch(didWin: boolean, kills: number): LifetimeBrowserStats {
+  const cur = loadLifetimeStats();
+  const next: LifetimeBrowserStats = {
+    gamesPlayed: cur.gamesPlayed + 1,
+    wins: cur.wins + (didWin ? 1 : 0),
+    kills: cur.kills + kills,
+  };
+  try {
+    localStorage.setItem(KEYS.stats, JSON.stringify(next));
+  } catch {
+    // ignore
+  }
+  return next;
+}
+
+export function loadSavedGamePreset(gameId: string): Record<string, unknown> | null {
+  try {
+    const raw = localStorage.getItem(`${KEYS.presetPrefix}${gameId}`);
+    return raw ? (JSON.parse(raw) as Record<string, unknown>) : null;
+  } catch {
+    return null;
+  }
+}
+
+export function saveGamePreset(gameId: string, rules: Record<string, unknown>): void {
+  try {
+    localStorage.setItem(`${KEYS.presetPrefix}${gameId}`, JSON.stringify(rules));
+  } catch {
+    // ignore
+  }
+}

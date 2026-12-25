@@ -1,0 +1,142 @@
+:root {
+  --font-ar: 'IBM Plex Sans Arabic', system-ui, -apple-system, sans-serif;
+  --font-en: 'Outfit', 'IBM Plex Sans Arabic', system-ui, -apple-system, sans-serif;
+  --radius-sm: 10px;
+  --radius-md: 16px;
+  --radius-lg: 22px;
+  --radius-pill: 999px;
+  --transition-fast: 150ms cubic-bezier(0.22, 1, 0.36, 1);
+  --transition-med: 260ms cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* Harmonious matte ceramic marble palette */
+  --marble-0: #c76d53; /* Terracotta */
+  --marble-1: #5f8d74; /* Calm Sage */
+  --marble-2: #5d82a3; /* Slate Blue */
+  --marble-3: #c99c4a; /* Warm Ochre */
+  --marble-4: #996d7e; /* Muted Clay Plum */
+  --marble-5: #558c8c; /* Stone Teal */
+}
+
+/* 1. Majlis Wood — Warm dark walnut, zero glare, sand & caramel accents */
+:root[data-theme='majlis-wood'] {
+  color-scheme: dark;
+  --bg-canvas: hsl(25 18% 11%);
+  --bg-surface: hsl(26 16% 15%);
+  --bg-elevated: hsl(26 15% 19%);
+  --bg-subtle: hsl(26 14% 23%);
+  --border-subtle: hsl(30 14% 24%);
+  --border-strong: hsl(30 16% 32%);
+  --text-primary: hsl(36 26% 91%);
+  --text-secondary: hsl(32 13% 68%);
+  --text-muted: hsl(30 10% 50%);
+  --accent: hsl(32 48% 58%);
+  --accent-hover: hsl(32 52% 64%);
+  --accent-contrast: hsl(25 22% 11%);
+  --accent-soft: hsla(32, 48%, 58%, 0.14);
+  --danger: hsl(6 54% 58%);
+  --danger-soft: hsla(6, 54%, 58%, 0.14);
+  --success: hsl(146 34% 52%);
+  --success-soft: hsla(146, 34%, 52%, 0.14);
+  --board-wood: hsl(27 23% 19%);
+  --board-wood-inner: hsl(26 20% 15%);
+  --board-hole: hsl(25 22% 10%);
+  --board-hole-stroke: hsl(30 16% 29%);
+  --card-paper: hsl(38 30% 94%);
+  --card-ink: hsl(25 20% 16%);
+  --card-red: hsl(6 56% 46%);
+  --shadow-soft: 0 10px 30px rgba(0, 0, 0, 0.28);
+  --shadow-card: 0 4px 14px rgba(0, 0, 0, 0.22);
+}
+
+/* 2. Matte Charcoal — Deep low-contrast slate for late-night comfort */
+:root[data-theme='matte-charcoal'] {
+  color-scheme: dark;
+  --bg-canvas: hsl(214 13% 11%);
+  --bg-surface: hsl(214 12% 15%);
+  --bg-elevated: hsl(214 12% 19%);
+  --bg-subtle: hsl(214 11% 24%);
+  --border-subtle: hsl(214 10% 24%);
+  --border-strong: hsl(214 10% 34%);
+  --text-primary: hsl(210 16% 91%);
+  --text-secondary: hsl(212 10% 67%);
+  --text-muted: hsl(212 8% 49%);
+  --accent: hsl(34 34% 62%);
+  --accent-hover: hsl(34 38% 68%);
+  --accent-contrast: hsl(214 15% 11%);
+  --accent-soft: hsla(34, 34%, 62%, 0.14);
+  --danger: hsl(6 52% 58%);
+  --danger-soft: hsla(6, 52%, 58%, 0.14);
+  --success: hsl(152 32% 52%);
+  --success-soft: hsla(152, 32%, 52%, 0.14);
+  --board-wood: hsl(214 13% 18%);
+  --board-wood-inner: hsl(214 14% 14%);
+  --board-hole: hsl(214 16% 10%);
+  --board-hole-stroke: hsl(214 10% 30%);
+  --card-paper: hsl(40 20% 93%);
+  --card-ink: hsl(214 18% 15%);
+  --card-red: hsl(6 54% 46%);
+  --shadow-soft: 0 10px 30px rgba(0, 0, 0, 0.3);
+  --shadow-card: 0 4px 14px rgba(0, 0, 0, 0.24);
+}
+
+/* 3. Calm Sand — Warm paper & light oak for bright daytime sessions */
+:root[data-theme='calm-sand'] {
+  color-scheme: light;
+  --bg-canvas: hsl(37 26% 93%);
+  --bg-surface: hsl(38 32% 97%);
+  --bg-elevated: hsl(38 24% 91%);
+  --bg-subtle: hsl(36 20% 87%);
+  --border-subtle: hsl(34 18% 83%);
+  --border-strong: hsl(33 16% 72%);
+  --text-primary: hsl(26 22% 17%);
+  --text-secondary: hsl(27 12% 40%);
+  --text-muted: hsl(27 10% 54%);
+  --accent: hsl(24 44% 44%);
+  --accent-hover: hsl(24 48% 38%);
+  --accent-contrast: hsl(38 34% 97%);
+  --accent-soft: hsla(24, 44%, 44%, 0.11);
+  --danger: hsl(6 56% 47%);
+  --danger-soft: hsla(6, 56%, 47%, 0.11);
+  --success: hsl(148 36% 36%);
+  --success-soft: hsla(148, 36%, 36%, 0.11);
+  --board-wood: hsl(34 26% 85%);
+  --board-wood-inner: hsl(35 28% 89%);
+  --board-hole: hsl(32 18% 76%);
+  --board-hole-stroke: hsl(30 16% 64%);
+  --card-paper: hsl(0 0% 100%);
+  --card-ink: hsl(26 22% 16%);
+  --card-red: hsl(6 58% 45%);
+  --shadow-soft: 0 8px 26px rgba(64, 46, 26, 0.08);
+  --shadow-card: 0 3px 12px rgba(64, 46, 26, 0.07);
+}
+
+/* 4. Olive Felt — Subtle deep olive-sage table with warm brass accents */
+:root[data-theme='olive-felt'] {
+  color-scheme: dark;
+  --bg-canvas: hsl(148 16% 11%);
+  --bg-surface: hsl(148 14% 15%);
+  --bg-elevated: hsl(148 14% 19%);
+  --bg-subtle: hsl(148 12% 24%);
+  --border-subtle: hsl(146 12% 24%);
+  --border-strong: hsl(146 12% 33%);
+  --text-primary: hsl(42 22% 91%);
+  --text-secondary: hsl(142 9% 67%);
+  --text-muted: hsl(142 8% 49%);
+  --accent: hsl(38 42% 58%);
+  --accent-hover: hsl(38 46% 64%);
+  --accent-contrast: hsl(148 18% 11%);
+  --accent-soft: hsla(38, 42%, 58%, 0.14);
+  --danger: hsl(6 54% 58%);
+  --danger-soft: hsla(6, 54%, 58%, 0.14);
+  --success: hsl(146 38% 54%);
+  --success-soft: hsla(146, 38%, 54%, 0.14);
+  --board-wood: hsl(148 17% 18%);
+  --board-wood-inner: hsl(148 18% 14%);
+  --board-hole: hsl(148 20% 10%);
+  --board-hole-stroke: hsl(146 13% 30%);
+  --card-paper: hsl(42 26% 94%);
+  --card-ink: hsl(148 20% 14%);
+  --card-red: hsl(6 56% 46%);
+  --shadow-soft: 0 10px 30px rgba(0, 0, 0, 0.28);
+  --shadow-card: 0 4px 14px rgba(0, 0, 0, 0.22);
+}
