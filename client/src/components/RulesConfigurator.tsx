@@ -24,7 +24,14 @@ export const RulesConfigurator: React.FC<RulesConfiguratorProps> = ({
   const { t, loc } = useI18n();
   const savedPreset = useMemo(() => loadSavedGamePreset(plugin.meta.id), [plugin.meta.id, rules]);
 
-  const visibleFields = plugin.rulesSchema.filter((f) => !(f.teamsOnly && mode.teamCount === 0));
+  const visibleFields = plugin.rulesSchema.filter((f) => {
+    if (f.teamsOnly && mode.teamCount === 0) return false;
+    if (f.visibleWhen) {
+      const depVal = rules[f.visibleWhen.key];
+      if (depVal !== f.visibleWhen.value) return false;
+    }
+    return true;
+  });
 
   // Group fields by category label preserving order
   const groups = useMemo(() => {
@@ -146,6 +153,40 @@ export const RulesConfigurator: React.FC<RulesConfiguratorProps> = ({
                       </option>
                     ))}
                   </select>
+                </div>
+              );
+            }
+
+            if (field.type === 'number') {
+              const numVal = typeof val === 'number' ? val : Number(val ?? field.defaultValue);
+              return (
+                <div key={field.key} className="rule-row">
+                  <div style={{ flex: 1 }}>
+                    <span className="rule-label">{loc(field.label)}</span>
+                    <span className="rule-desc">{loc(field.description)}</span>
+                  </div>
+                  <input
+                    id={`rule-number-${field.key}`}
+                    type="number"
+                    className="input"
+                    style={{ width: 110, textAlign: 'center' }}
+                    disabled={disabled}
+                    min={field.min}
+                    max={field.max}
+                    value={Number.isFinite(numVal) ? numVal : ''}
+                    onChange={(e) => {
+                      const parsed = Number(e.target.value);
+                      if (!Number.isFinite(parsed)) return;
+                      onChangeRules({ ...rules, [field.key]: parsed });
+                    }}
+                    onBlur={(e) => {
+                      let parsed = Number(e.target.value);
+                      if (!Number.isFinite(parsed)) parsed = Number(field.defaultValue);
+                      if (field.min !== undefined) parsed = Math.max(field.min, parsed);
+                      if (field.max !== undefined) parsed = Math.min(field.max, parsed);
+                      onChangeRules({ ...rules, [field.key]: Math.round(parsed) });
+                    }}
+                  />
                 </div>
               );
             }

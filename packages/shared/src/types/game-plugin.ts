@@ -30,6 +30,8 @@ export interface RuleFieldSchema {
   max?: number;
   /** Optional condition: only show when selected mode has teamCount > 0 */
   teamsOnly?: boolean;
+  /** Optional condition: only show when another rule field equals a specific value */
+  visibleWhen?: { key: string; value: unknown };
 }
 
 export interface RulePreset {

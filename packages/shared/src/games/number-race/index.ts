@@ -83,6 +83,7 @@ export const NumberRacePlugin: GamePlugin<NumberRaceState, NumberRaceAction, Num
       defaultValue: 25,
       min: 10,
       max: 150,
+      visibleWhen: { key: 'maxNumberPreset', value: 'custom' },
     },
     {
       key: 'rotateNumbers',
