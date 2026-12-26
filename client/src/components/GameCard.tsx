@@ -150,6 +150,16 @@ function renderGameIcon(iconKey: GameCardMeta['iconKey']) {
           <circle cx="17.5" cy="12" r="2.2" fill="#EAB308" />
         </svg>
       );
+    case 'cockroach-poker':
+      return (
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <ellipse cx="12" cy="14" rx="5" ry="6.5" fill="currentColor" fillOpacity="0.2" stroke="currentColor" strokeWidth="1.8" />
+          <circle cx="12" cy="6.8" r="2.5" fill="currentColor" fillOpacity="0.3" stroke="currentColor" strokeWidth="1.6" />
+          <path d="M10 5L7 2.5M14 5L17 2.5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+          <path d="M7 11L4 9M7 14L3.5 14M7.5 17L4.5 19.5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+          <path d="M17 11L20 9M17 14L20.5 14M16.5 17L19.5 19.5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+        </svg>
+      );
   }
 }
 

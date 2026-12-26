@@ -19,4 +19,5 @@ export * from './games/pengoloo/index.js';
 export * from './games/shape-hunt/index.js';
 export * from './games/al-talmeeh/index.js';
 export * from './games/spyfall/index.js';
+export * from './games/cockroach-poker/index.js';
 export { canPlayUnoCard, canJumpInCard, getCardPoints, getCardLabel } from './games/uno/engine.js';
