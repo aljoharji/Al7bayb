@@ -29,7 +29,7 @@ export const NumberRacePlugin: GamePlugin<NumberRaceState, NumberRaceAction, Num
   meta: {
     id: 'number-race',
     status: 'playable',
-    title: { ar: 'سباق الأرقام', en: 'Number Race' },
+    title: { ar: 'سباق الملاحظة', en: 'Number Race' },
     subtitle: {
       ar: 'ابحث عن الرقم قبل أن يملأ خصمك شبكة الـ X!',
       en: 'Find the number before your opponent fills their X-grid!',

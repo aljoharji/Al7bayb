@@ -721,7 +721,7 @@ export const NumberRaceGame: React.FC<NumberRaceGameProps> = ({
           <div className="nr-modal" onClick={(e) => e.stopPropagation()}>
             <div className="nr-xgrid-header">
               <h3 style={{ margin: 0, fontWeight: 900 }}>
-                {isAr ? 'إعدادات سباق الأرقام' : 'Number Race Settings'}
+                {isAr ? 'إعدادات سباق الملاحظة' : 'Number Race Settings'}
               </h3>
               <button
                 type="button"
