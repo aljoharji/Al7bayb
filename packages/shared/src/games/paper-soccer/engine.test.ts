@@ -104,6 +104,37 @@ describe('PaperSoccer engine', () => {
     expect(noBounceRes.state.currentTurnSeat).toBe(1);
   });
 
+  it('prevents crossing goal pocket side walls from outside the goalposts', () => {
+    const base = createPaperSoccerInitialState({
+      modeId: '2p_1v1',
+      rules: getDefaultPaperSoccerRules(),
+      players: [P1, P2],
+    });
+
+    // Ball at (6, 10) on the bottom wall right outside the right goalpost (5, 10)
+    const outsideRightPost = { ...base, ball: { x: 6, y: 10 }, visitedNodes: ['4,5', '6,10'] };
+    const movesFrom6_10 = getAvailableMoves(outsideRightPost, 0);
+    expect(movesFrom6_10.some((m) => m.x === 5 && m.y === 11)).toBe(false);
+
+    // Ball at (2, 0) on the top wall right outside the left goalpost (3, 0)
+    const outsideLeftTopPost = {
+      ...base,
+      currentTurnSeat: 1,
+      ball: { x: 2, y: 0 },
+      visitedNodes: ['4,5', '2,0'],
+    };
+    const movesFrom2_0 = getAvailableMoves(outsideLeftTopPost, 1);
+    expect(movesFrom2_0.some((m) => m.x === 3 && m.y === -1)).toBe(false);
+
+    // Ball on the goalpost itself (5, 10) cannot slide along goalpost wall to (5, 11),
+    // but CAN enter the open goal mouth diagonally to (4, 11) or sideways to (4, 10)
+    const onRightPost = { ...base, ball: { x: 5, y: 10 }, visitedNodes: ['4,5', '5,10'] };
+    const movesFrom5_10 = getAvailableMoves(onRightPost, 0);
+    expect(movesFrom5_10.some((m) => m.x === 5 && m.y === 11)).toBe(false);
+    expect(movesFrom5_10.some((m) => m.x === 4 && m.y === 11)).toBe(true);
+    expect(movesFrom5_10.some((m) => m.x === 4 && m.y === 10)).toBe(true);
+  });
+
   it('forbids moving into own goal and awards win when entering opponent goal', () => {
     const base = createPaperSoccerInitialState({
       modeId: '2p_1v1',

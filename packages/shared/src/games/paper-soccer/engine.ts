@@ -163,6 +163,15 @@ export function getAvailableMoves(
       // Cannot slide along the black boundary wall
       if (isBoundaryWallSegment(state.ball, { x: nx, y: ny }, state.cols, state.rows)) continue;
 
+      // Cannot cross goal-pocket side walls from outside (or slide along goalpost walls)
+      if (ny === -1 || ny === state.rows + 1 || state.ball.y === -1 || state.ball.y === state.rows + 1) {
+        const cx = state.cols / 2;
+        const goalLeft = cx - 1;
+        const goalRight = cx + 1;
+        const midX = (state.ball.x + nx) / 2;
+        if (midX <= goalLeft || midX >= goalRight) continue;
+      }
+
       // Cannot redraw an existing segment
       const key = segmentKey(state.ball, { x: nx, y: ny });
       if (drawn.has(key)) continue;
