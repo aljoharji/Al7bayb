@@ -142,6 +142,14 @@ function renderGameIcon(iconKey: GameCardMeta['iconKey']) {
           <polygon points="16.5,13.5 19.5,16.5 16.5,19.5 13.5,16.5" fill="#16A34A" />
         </svg>
       );
+    case 'al-talmeeh':
+      return (
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <rect x="4" y="3" width="16" height="18" rx="3" fill="currentColor" fillOpacity="0.14" stroke="currentColor" strokeWidth="1.8" />
+          <path d="M8 8h8M8 12h5M8 16h8" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+          <circle cx="17.5" cy="12" r="2.2" fill="#EAB308" />
+        </svg>
+      );
   }
 }
 

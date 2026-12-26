@@ -14,6 +14,7 @@ import { DoubleBingoPlugin } from './double-bingo/index.js';
 import { GuessWhoPlugin } from './guess-who/index.js';
 import { PengolooPlugin } from './pengoloo/index.js';
 import { ShapeHuntPlugin } from './shape-hunt/index.js';
+import { AlTalmeehPlugin } from './al-talmeeh/index.js';
 
 /**
  * Playable Game Plugins Registry.
@@ -36,6 +37,7 @@ export const PLAYABLE_GAMES: Record<string, GamePlugin<any, any, any>> = {
   'guess-who': GuessWhoPlugin,
   pengoloo: PengolooPlugin,
   'shape-hunt': ShapeHuntPlugin,
+  'al-talmeeh': AlTalmeehPlugin,
 };
 
 /**

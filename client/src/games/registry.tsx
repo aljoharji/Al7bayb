@@ -14,6 +14,7 @@ import { DoubleBingoGame } from './double-bingo/DoubleBingoGame';
 import { GuessWhoGame } from './guess-who/GuessWhoGame';
 import { PengolooGame } from './pengoloo/PengolooGame';
 import { ShapeHuntGame } from './shape-hunt/ShapeHuntGame';
+import { AlTalmeehGame } from './al-talmeeh/AlTalmeehGame';
 
 /**
  * Frontend Modular Game Registry.
@@ -36,6 +37,7 @@ export const GAME_COMPONENTS: Record<string, React.ComponentType<any>> = {
   'guess-who': GuessWhoGame,
   pengoloo: PengolooGame,
   'shape-hunt': ShapeHuntGame,
+  'al-talmeeh': AlTalmeehGame,
 };
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
