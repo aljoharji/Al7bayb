@@ -7,6 +7,7 @@ const KEYS = {
   muted: 'al7bayb_muted_v1',
   stats: 'al7bayb_lifetime_stats_v1',
   presetPrefix: 'al7bayb_preset_',
+  favoriteGames: 'al7bayb_favorite_games_v1',
 };
 
 export interface LifetimeBrowserStats {
@@ -139,6 +140,29 @@ export function recordLifetimeMatch(didWin: boolean, kills: number): LifetimeBro
     // ignore
   }
   return next;
+}
+
+export function loadFavoriteGames(): string[] {
+  try {
+    const raw = localStorage.getItem(KEYS.favoriteGames);
+    if (raw) {
+      const parsed = JSON.parse(raw) as unknown;
+      if (Array.isArray(parsed)) {
+        return parsed.filter((id): id is string => typeof id === 'string');
+      }
+    }
+  } catch {
+    // ignore storage errors
+  }
+  return [];
+}
+
+export function saveFavoriteGames(gameIds: string[]): void {
+  try {
+    localStorage.setItem(KEYS.favoriteGames, JSON.stringify(gameIds));
+  } catch {
+    // ignore
+  }
 }
 
 export function loadSavedGamePreset(gameId: string): Record<string, unknown> | null {

@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { ArrowRight, ArrowLeft, X, Play } from 'lucide-react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { ArrowRight, ArrowLeft, X, Play, Search, Heart } from 'lucide-react';
 import {
   ALL_GAME_CARDS,
   AVATAR_OPTIONS,
@@ -11,6 +11,7 @@ import {
 import { useI18n } from '../i18n';
 import { GameCard } from '../components/GameCard';
 import { RulesConfigurator } from '../components/RulesConfigurator';
+import { loadFavoriteGames, saveFavoriteGames } from '../lib/storage';
 
 export interface LocalGameConfig {
   gameId: string;
@@ -25,6 +26,41 @@ interface HomePageProps {
   onJoinRoomByCode: (code: string) => void;
   onLaunchLocalGame: (config: LocalGameConfig) => void;
   onNotify: (msg: string) => void;
+}
+
+type GameCategory = 'cards' | 'board' | 'party' | 'words' | 'speed' | 'family';
+type CategoryFilter = 'all' | 'favorites' | GameCategory;
+type DurationFilter = 'any' | 'quick' | 'medium' | 'long';
+
+const GAME_CATEGORIES: Record<string, GameCategory[]> = {
+  jackaroo: ['board', 'cards'],
+  raht_feiha: ['party'],
+  'lines-and-boxes': ['board', 'family'],
+  uno: ['cards', 'family'],
+  'knight-chase': ['board'],
+  quoridor: ['board'],
+  'paper-soccer': ['board', 'speed'],
+  'black-hole': ['board'],
+  'fastest-tap': ['speed', 'family'],
+  'number-race': ['speed', 'family'],
+  'beach-towels': ['board', 'family'],
+  'double-bingo': ['family', 'speed'],
+  'guess-who': ['party', 'family'],
+  pengoloo: ['family'],
+  'shape-hunt': ['speed', 'family'],
+  'al-talmeeh': ['words', 'party'],
+  spyfall: ['party', 'words'],
+  'cockroach-poker': ['party', 'cards'],
+  coup: ['party', 'cards'],
+  baloot: ['cards'],
+  ludo: ['board', 'family'],
+};
+
+const CATEGORY_ORDER: GameCategory[] = ['cards', 'board', 'party', 'words', 'speed', 'family'];
+
+function maxEstimatedMinutes(estimated: string): number {
+  const numbers = estimated.match(/\d+/g)?.map(Number) ?? [];
+  return numbers.length ? Math.max(...numbers) : 0;
 }
 
 const DEFAULT_LOCAL_NAMES_AR = ['سالم', 'فهد', 'خالد', 'نواف', 'عمر', 'طلال'];
@@ -44,6 +80,80 @@ export const HomePage: React.FC<HomePageProps> = ({
   const [localNames, setLocalNames] = useState<string[]>([]);
   const [localColors, setLocalColors] = useState<string[]>(PLAYER_COLOR_PALETTE.map((c) => c.id));
   const [useHandoffPrivacy, setUseHandoffPrivacy] = useState(true);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [categoryFilter, setCategoryFilter] = useState<CategoryFilter>('all');
+  const [playersFilter, setPlayersFilter] = useState<'any' | number>('any');
+  const [durationFilter, setDurationFilter] = useState<DurationFilter>('any');
+  const [favoriteGames, setFavoriteGames] = useState<string[]>(() => loadFavoriteGames());
+
+  useEffect(() => {
+    saveFavoriteGames(favoriteGames);
+  }, [favoriteGames]);
+
+  const toggleFavorite = (gameId: string) => {
+    setFavoriteGames((prev) =>
+      prev.includes(gameId) ? prev.filter((id) => id !== gameId) : [...prev, gameId]
+    );
+  };
+
+  const visibleGames = useMemo(() => {
+    const query = searchQuery.trim().toLowerCase();
+    const filtered = ALL_GAME_CARDS.filter((game) => {
+      if (categoryFilter === 'favorites' && !favoriteGames.includes(game.id)) return false;
+      if (
+        categoryFilter !== 'all' &&
+        categoryFilter !== 'favorites' &&
+        !(GAME_CATEGORIES[game.id] ?? []).includes(categoryFilter)
+      ) {
+        return false;
+      }
+      if (playersFilter !== 'any' && (playersFilter < game.minPlayers || playersFilter > game.maxPlayers)) {
+        return false;
+      }
+      const minutes = maxEstimatedMinutes(game.estimatedMinutes);
+      if (durationFilter === 'quick' && minutes > 10) return false;
+      if (durationFilter === 'medium' && (minutes <= 10 || minutes > 20)) return false;
+      if (durationFilter === 'long' && minutes <= 20) return false;
+      if (!query) return true;
+      const haystack = [
+        game.title.ar,
+        game.title.en,
+        game.subtitle.ar,
+        game.subtitle.en,
+        game.description.ar,
+        game.description.en,
+        ...game.tags.flatMap((tag) => [tag.ar, tag.en]),
+      ]
+        .join(' ')
+        .toLowerCase();
+      return haystack.includes(query);
+    });
+    // Favorites first, then the featured game, then the original order.
+    return filtered
+      .map((game, index) => ({ game, index }))
+      .sort((a, b) => {
+        const favDiff =
+          Number(favoriteGames.includes(b.game.id)) - Number(favoriteGames.includes(a.game.id));
+        if (favDiff !== 0) return favDiff;
+        const featuredDiff = Number(b.game.id === 'jackaroo') - Number(a.game.id === 'jackaroo');
+        if (featuredDiff !== 0) return featuredDiff;
+        return a.index - b.index;
+      })
+      .map(({ game }) => game);
+  }, [searchQuery, categoryFilter, playersFilter, durationFilter, favoriteGames]);
+
+  const hasActiveFilters =
+    searchQuery.trim() !== '' ||
+    categoryFilter !== 'all' ||
+    playersFilter !== 'any' ||
+    durationFilter !== 'any';
+
+  const clearFilters = () => {
+    setSearchQuery('');
+    setCategoryFilter('all');
+    setPlayersFilter('any');
+    setDurationFilter('any');
+  };
 
   const openLocalSetup = (gameId: string) => {
     const plugin = getGamePlugin(gameId);
@@ -141,17 +251,131 @@ export const HomePage: React.FC<HomePageProps> = ({
             <p className="section-hint">{t.gamesSectionHint}</p>
           </div>
 
-          <div className="games-grid">
-            {ALL_GAME_CARDS.map((game) => (
-              <GameCard
-                key={game.id}
-                game={game}
-                featured={game.id === 'jackaroo'}
-                onCreateOnline={onCreateOnlineRoom}
-                onStartLocal={openLocalSetup}
+          <div className="games-toolbar">
+            <label className="games-search">
+              <Search size={17} aria-hidden="true" />
+              <input
+                id="games-search-input"
+                type="search"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder={t.searchGamesPlaceholder}
+                aria-label={t.searchGamesPlaceholder}
               />
-            ))}
+              {searchQuery && (
+                <button
+                  type="button"
+                  className="games-search-clear"
+                  aria-label={t.clearFilters}
+                  onClick={() => setSearchQuery('')}
+                >
+                  <X size={15} />
+                </button>
+              )}
+            </label>
+
+            <div className="games-filter-row">
+              <div className="filter-chips" role="group" aria-label={t.gamesSectionTitle}>
+                <button
+                  type="button"
+                  className={`filter-chip ${categoryFilter === 'all' ? 'active' : ''}`}
+                  aria-pressed={categoryFilter === 'all'}
+                  onClick={() => setCategoryFilter('all')}
+                >
+                  {t.filterAll}
+                </button>
+                <button
+                  type="button"
+                  className={`filter-chip ${categoryFilter === 'favorites' ? 'active' : ''}`}
+                  aria-pressed={categoryFilter === 'favorites'}
+                  onClick={() => setCategoryFilter('favorites')}
+                >
+                  <Heart size={14} fill={categoryFilter === 'favorites' ? 'currentColor' : 'none'} />
+                  {t.filterFavorites}
+                  {favoriteGames.length > 0 && <span className="filter-chip-count">{favoriteGames.length}</span>}
+                </button>
+                {CATEGORY_ORDER.map((category) => (
+                  <button
+                    key={category}
+                    type="button"
+                    className={`filter-chip ${categoryFilter === category ? 'active' : ''}`}
+                    aria-pressed={categoryFilter === category}
+                    onClick={() => setCategoryFilter(category)}
+                  >
+                    {t.gameCategories[category]}
+                  </button>
+                ))}
+              </div>
+
+              <div className="games-selects">
+                <select
+                  id="games-players-filter"
+                  className="games-select"
+                  value={playersFilter}
+                  aria-label={t.playersFilterAny}
+                  onChange={(e) =>
+                    setPlayersFilter(e.target.value === 'any' ? 'any' : Number(e.target.value))
+                  }
+                >
+                  <option value="any">{t.playersFilterAny}</option>
+                  {[2, 3, 4, 5, 6, 7, 8].map((count) => (
+                    <option key={count} value={count}>
+                      {t.playersFilterLabel.replace('{count}', String(count))}
+                    </option>
+                  ))}
+                </select>
+                <select
+                  id="games-duration-filter"
+                  className="games-select"
+                  value={durationFilter}
+                  aria-label={t.durationAny}
+                  onChange={(e) => setDurationFilter(e.target.value as DurationFilter)}
+                >
+                  <option value="any">{t.durationAny}</option>
+                  <option value="quick">{t.durationQuick}</option>
+                  <option value="medium">{t.durationMedium}</option>
+                  <option value="long">{t.durationLong}</option>
+                </select>
+              </div>
+            </div>
+
+            <p className="games-results-count" aria-live="polite">
+              {t.gamesFound.replace('{count}', String(visibleGames.length))}
+            </p>
           </div>
+
+          {visibleGames.length > 0 ? (
+            <div className="games-grid">
+              {visibleGames.map((game) => (
+                <GameCard
+                  key={game.id}
+                  game={game}
+                  featured={game.id === 'jackaroo' && !hasActiveFilters}
+                  isFavorite={favoriteGames.includes(game.id)}
+                  onToggleFavorite={toggleFavorite}
+                  onCreateOnline={onCreateOnlineRoom}
+                  onStartLocal={openLocalSetup}
+                />
+              ))}
+            </div>
+          ) : (
+            <div className="games-empty">
+              <Heart size={28} aria-hidden="true" />
+              <h3>
+                {categoryFilter === 'favorites' && favoriteGames.length === 0
+                  ? t.noFavoritesYet
+                  : t.noGamesFound}
+              </h3>
+              <p>
+                {categoryFilter === 'favorites' && favoriteGames.length === 0
+                  ? t.noFavoritesHint
+                  : t.noGamesFoundHint}
+              </p>
+              <button type="button" className="btn btn-secondary btn-sm" onClick={clearFilters}>
+                {t.clearFilters}
+              </button>
+            </div>
+          )}
         </section>
 
         <footer className="hub-footer-note">

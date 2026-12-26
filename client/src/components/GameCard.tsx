@@ -1,11 +1,13 @@
 import React from 'react';
-import { Globe, Smartphone, Spade, Layers, Dices, Eye, Compass, Flame, Crown } from 'lucide-react';
+import { Globe, Smartphone, Spade, Layers, Dices, Eye, Compass, Flame, Crown, Heart } from 'lucide-react';
 import type { GameCardMeta } from '@al7bayb/shared';
 import { useI18n } from '../i18n';
 
 interface GameCardProps {
   game: GameCardMeta;
   featured?: boolean;
+  isFavorite?: boolean;
+  onToggleFavorite?: (gameId: string) => void;
   onCreateOnline: (gameId: string) => void;
   onStartLocal: (gameId: string) => void;
 }
@@ -168,6 +170,8 @@ function renderGameIcon(iconKey: GameCardMeta['iconKey']) {
 export const GameCard: React.FC<GameCardProps> = ({
   game,
   featured = false,
+  isFavorite = false,
+  onToggleFavorite,
   onCreateOnline,
   onStartLocal,
 }) => {
@@ -184,9 +188,24 @@ export const GameCard: React.FC<GameCardProps> = ({
           <div className="game-icon-box" aria-hidden="true">
             {renderGameIcon(game.iconKey)}
           </div>
-          <span className={`game-status-tag ${playable ? 'live' : ''}`}>
-            {playable ? t.playableBadge : t.comingSoonBadge}
-          </span>
+          <div className="game-card-top-actions">
+            <span className={`game-status-tag ${playable ? 'live' : ''}`}>
+              {playable ? t.playableBadge : t.comingSoonBadge}
+            </span>
+            {onToggleFavorite && (
+              <button
+                id={`favorite-${game.id}`}
+                type="button"
+                className={`favorite-btn ${isFavorite ? 'active' : ''}`}
+                aria-pressed={isFavorite}
+                aria-label={isFavorite ? t.removeFavorite : t.addFavorite}
+                title={isFavorite ? t.removeFavorite : t.addFavorite}
+                onClick={() => onToggleFavorite(game.id)}
+              >
+                <Heart size={17} fill={isFavorite ? 'currentColor' : 'none'} />
+              </button>
+            )}
+          </div>
         </div>
 
         <h3 className="game-card-title">{loc(game.title)}</h3>

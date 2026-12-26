@@ -237,3 +237,211 @@
   color: var(--text-muted);
   font-size: 0.84rem;
 }
+
+/* Search, filters & favorites */
+.games-toolbar {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.games-search {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 14px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-pill);
+  color: var(--text-muted);
+  transition: border-color var(--transition-fast);
+}
+
+.games-search:focus-within {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.games-search input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  background: transparent;
+  padding: 8px 0;
+  font: inherit;
+  color: var(--text-primary);
+  outline: none;
+}
+
+.games-search input::placeholder {
+  color: var(--text-muted);
+}
+
+.games-search-clear {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: none;
+  border-radius: 50%;
+  background: var(--bg-elevated);
+  color: var(--text-secondary);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.games-filter-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.filter-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.filter-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 14px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-pill);
+  background: var(--bg-surface);
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 0.86rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background var(--transition-fast), color var(--transition-fast),
+    border-color var(--transition-fast);
+}
+
+.filter-chip:hover {
+  border-color: var(--border-strong);
+  color: var(--text-primary);
+}
+
+.filter-chip.active {
+  background: var(--accent);
+  border-color: transparent;
+  color: var(--bg-canvas);
+}
+
+.filter-chip-count {
+  min-width: 20px;
+  padding: 0 5px;
+  border-radius: var(--radius-pill);
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 0.74rem;
+  line-height: 1.5;
+  text-align: center;
+}
+
+.filter-chip.active .filter-chip-count {
+  background: var(--bg-canvas);
+}
+
+.games-selects {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.games-select {
+  padding: 8px 12px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-pill);
+  background: var(--bg-surface);
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 0.86rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.games-select:focus {
+  border-color: var(--accent);
+  outline: none;
+}
+
+.games-results-count {
+  margin: 0;
+  font-size: 0.84rem;
+  color: var(--text-muted);
+}
+
+.game-card-top-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.favorite-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 50%;
+  background: var(--bg-canvas);
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: color var(--transition-fast), border-color var(--transition-fast),
+    transform var(--transition-fast);
+}
+
+.favorite-btn:hover {
+  color: #e11d48;
+  border-color: #e11d48;
+  transform: scale(1.08);
+}
+
+.favorite-btn.active {
+  color: #e11d48;
+  border-color: rgba(225, 29, 72, 0.45);
+  background: rgba(225, 29, 72, 0.1);
+}
+
+.games-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 56px 24px;
+  text-align: center;
+  background: var(--bg-surface);
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius-lg);
+  color: var(--text-muted);
+}
+
+.games-empty h3 {
+  margin: 4px 0 0;
+  color: var(--text-primary);
+  font-size: 1.1rem;
+}
+
+.games-empty p {
+  margin: 0 0 10px;
+  font-size: 0.92rem;
+}
+
+@media (max-width: 640px) {
+  .games-filter-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .games-selects .games-select {
+    flex: 1;
+  }
+}
