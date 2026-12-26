@@ -71,7 +71,8 @@ export function isTeamMode(modeId: JackarooModeId): boolean {
   return modeId === '4p_2v2' || modeId === '6p_3v3' || modeId === '6p_2v2v2';
 }
 
-export function getBoardVariantForMode(modeId: JackarooModeId): 'square4' | 'pent5' | 'hex6' {
+export function getBoardVariantForMode(modeId: JackarooModeId): 'tri3' | 'square4' | 'pent5' | 'hex6' {
+  if (modeId === '3p_ffa') return 'tri3';
   if (modeId === '5p_ffa') return 'pent5';
   return modeId.startsWith('6p') ? 'hex6' : 'square4';
 }
@@ -88,7 +89,7 @@ export function getBoardSlotForSeat(modeId: JackarooModeId, seatIndex: number): 
 }
 
 export function getBaseIndexForSeat(
-  state: { boardVariant: 'square4' | 'pent5' | 'hex6'; players: Array<{ boardSlot: number }> },
+  state: { boardVariant: 'tri3' | 'square4' | 'pent5' | 'hex6'; players: Array<{ boardSlot: number }> },
   seatIndex: number
 ): number {
   const geom = getBoardGeometry(state.boardVariant);
@@ -97,7 +98,7 @@ export function getBaseIndexForSeat(
 }
 
 export function getSafeEntranceForSeat(
-  state: { boardVariant: 'square4' | 'pent5' | 'hex6'; players: Array<{ boardSlot: number }> },
+  state: { boardVariant: 'tri3' | 'square4' | 'pent5' | 'hex6'; players: Array<{ boardSlot: number }> },
   seatIndex: number
 ): number {
   const geom = getBoardGeometry(state.boardVariant);

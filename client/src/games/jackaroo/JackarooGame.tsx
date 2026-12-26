@@ -127,11 +127,20 @@ export const JackarooGame: React.FC<GameComponentProps> = ({
   const [chatOpen, setChatOpen] = useState(false);
   const [chatInput, setChatInput] = useState('');
   const [secondsLeft, setSecondsLeft] = useState<number | null>(null);
+  const [visibleActionBanner, setVisibleActionBanner] = useState<string | null>(null);
 
   const viewer = useMemo(
     () => state.players.find((p) => p.id === viewerPlayerId) ?? null,
     [state.players, viewerPlayerId]
   );
+
+  // Briefly display what just happened right on top of the board
+  useEffect(() => {
+    if (!state.lastAction) return;
+    setVisibleActionBanner(loc(state.lastAction.description));
+    const timer = setTimeout(() => setVisibleActionBanner(null), 1700);
+    return () => clearTimeout(timer);
+  }, [state.lastAction?.timestamp, loc]);
 
   // Reset local selection whenever turn, phase, or hand changes
   useEffect(() => {
@@ -482,8 +491,14 @@ export const JackarooGame: React.FC<GameComponentProps> = ({
           </div>
         )}
 
-        {/* Board Shell + Floating Reactions */}
+        {/* Board Shell + Floating Reactions & Action Banner */}
         <div className="board-shell">
+          {visibleActionBanner && (
+            <div key={state.lastAction?.timestamp} className="board-action-banner">
+              {visibleActionBanner}
+            </div>
+          )}
+
           {reactions.length > 0 && (
             <div className="reaction-float-stack">
               {reactions.slice(-3).map((rx) => (

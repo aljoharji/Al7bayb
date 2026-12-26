@@ -33,6 +33,7 @@ function createPlayingState(
 ): JackarooState {
   const seatTeamsMap: Record<JackarooModeId, number[]> = {
     '2p_1v1': [0, 1],
+    '3p_ffa': [0, 1, 2],
     '4p_2v2': [0, 1, 0, 1],
     '4p_ffa': [0, 1, 2, 3],
     '5p_ffa': [0, 1, 2, 3, 4],
@@ -53,13 +54,19 @@ function createPlayingState(
 }
 
 describe('Jackaroo Rules Engine', () => {
-  it('initializes all 6 modes with accurate deck counts, board variants, and 4-card first hand', () => {
+  it('initializes all 7 modes with accurate deck counts, board variants, and 4-card first hand', () => {
     const s2 = createPlayingState('2p_1v1');
     expect(s2.boardVariant).toBe('square4');
     expect(s2.trackLength).toBe(76);
     expect(s2.players[0].boardSlot).toBe(0);
     expect(s2.players[1].boardSlot).toBe(2);
     expect(s2.deck.length + s2.players.reduce((a, p) => a + p.hand.length, 0)).toBe(52);
+
+    const s3 = createPlayingState('3p_ffa');
+    expect(s3.boardVariant).toBe('tri3');
+    expect(s3.trackLength).toBe(57);
+    expect(s3.players.every((p) => p.hand.length === 4)).toBe(true);
+    expect(s3.deck.length).toBe(52 - 12);
 
     const s4 = createPlayingState('4p_2v2');
     expect(s4.players.every((p) => p.hand.length === 4)).toBe(true);

@@ -3,7 +3,7 @@ export interface Point2D {
   y: number;
 }
 
-export type BoardVariant = 'square4' | 'pent5' | 'hex6';
+export type BoardVariant = 'tri3' | 'square4' | 'pent5' | 'hex6';
 
 export interface BoardGeometry {
   variant: BoardVariant;
@@ -220,46 +220,60 @@ function buildPetalGeometry(cfg: PetalLayoutConfig): BoardGeometry {
   };
 }
 
+const TRI3_GEOMETRY = buildPetalGeometry({
+  variant: 'tri3',
+  slotCount: 3,
+  rOuter: 382,
+  rControl: 132,
+  rimSpanRatio: 0.28,
+  safeStep: 42,
+  homeOffsetAngle: 0.2,
+  homeRadius: 432,
+  homeSpacing: 20,
+  labelRadius: 512,
+});
+
 const SQUARE4_GEOMETRY = buildPetalGeometry({
   variant: 'square4',
   slotCount: 4,
-  rOuter: 406,
-  rControl: 162,
-  rimSpanRatio: 0.3,
-  safeStep: 42,
-  homeOffsetAngle: 0.14,
-  homeRadius: 342,
-  homeSpacing: 23,
-  labelRadius: 505,
+  rOuter: 384,
+  rControl: 148,
+  rimSpanRatio: 0.28,
+  safeStep: 40,
+  homeOffsetAngle: 0.16,
+  homeRadius: 430,
+  homeSpacing: 19,
+  labelRadius: 514,
 });
 
 const PENT5_GEOMETRY = buildPetalGeometry({
   variant: 'pent5',
   slotCount: 5,
-  rOuter: 416,
-  rControl: 175,
-  rimSpanRatio: 0.3,
-  safeStep: 38,
-  homeOffsetAngle: 0.12,
-  homeRadius: 356,
-  homeSpacing: 20,
-  labelRadius: 512,
+  rOuter: 388,
+  rControl: 162,
+  rimSpanRatio: 0.29,
+  safeStep: 36,
+  homeOffsetAngle: 0.14,
+  homeRadius: 432,
+  homeSpacing: 17,
+  labelRadius: 518,
 });
 
 const HEX6_GEOMETRY = buildPetalGeometry({
   variant: 'hex6',
   slotCount: 6,
-  rOuter: 424,
-  rControl: 192,
-  rimSpanRatio: 0.31,
-  safeStep: 35,
-  homeOffsetAngle: 0.11,
-  homeRadius: 365,
-  homeSpacing: 18,
-  labelRadius: 518,
+  rOuter: 392,
+  rControl: 176,
+  rimSpanRatio: 0.3,
+  safeStep: 34,
+  homeOffsetAngle: 0.12,
+  homeRadius: 434,
+  homeSpacing: 16,
+  labelRadius: 522,
 });
 
 export function getBoardGeometry(variant: BoardVariant): BoardGeometry {
+  if (variant === 'tri3') return TRI3_GEOMETRY;
   if (variant === 'pent5') return PENT5_GEOMETRY;
   if (variant === 'hex6') return HEX6_GEOMETRY;
   return SQUARE4_GEOMETRY;

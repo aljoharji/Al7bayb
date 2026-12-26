@@ -37,6 +37,7 @@ interface ActiveLocalSession {
   rawState: unknown;
   history: unknown[];
   revealedForTurnKey: string | null;
+  handoffDelayActive: boolean;
   reactions: QuickReaction[];
   turnDeadline: number | null;
 }
@@ -275,6 +276,7 @@ export const App: React.FC = () => {
       rawState,
       history: [],
       revealedForTurnKey: config.useHandoffPrivacy ? null : 'open',
+      handoffDelayActive: false,
       reactions: [],
       turnDeadline: computeLocalDeadline(config, rawState),
     });
@@ -342,16 +344,24 @@ export const App: React.FC = () => {
       return;
     }
     playEventsSound(res.events);
+    const isMatchDone = plugin.getMatchSummary(res.state) !== null;
+    const useDelay = localSession.config.useHandoffPrivacy && !isMatchDone;
     setLocalSession((prev) =>
       prev
         ? {
             ...prev,
             history: [...prev.history.slice(-14), prev.rawState],
             rawState: res.state,
+            handoffDelayActive: useDelay,
             turnDeadline: computeLocalDeadline(prev.config, res.state),
           }
         : null
     );
+    if (useDelay) {
+      setTimeout(() => {
+        setLocalSession((prev) => (prev ? { ...prev, handoffDelayActive: false } : null));
+      }, 1100);
+    }
   };
 
   const handleLocalUndo = () => {
@@ -439,6 +449,7 @@ export const App: React.FC = () => {
         localSession.config.gameId !== 'paper-soccer' &&
         localSession.config.gameId !== 'beach-towels' &&
         localSession.config.useHandoffPrivacy &&
+        !localSession.handoffDelayActive &&
         !isFinished &&
         localSession.revealedForTurnKey !== turnKey;
 

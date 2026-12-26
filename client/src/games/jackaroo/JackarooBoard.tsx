@@ -46,9 +46,13 @@ const SUIT_SYMBOLS: Record<Suit, string> = {
   clubs: '♣',
 };
 
-function getRotationDeg(boardVariant: 'square4' | 'pent5' | 'hex6', viewerBoardSlot: number | null): number {
+function getRotationDeg(
+  boardVariant: 'tri3' | 'square4' | 'pent5' | 'hex6',
+  viewerBoardSlot: number | null
+): number {
   if (viewerBoardSlot === null) return 0;
   // Slot 0 is at the bottom; clockwise slots rotate counter-clockwise to sit at bottom
+  if (boardVariant === 'tri3') return -viewerBoardSlot * 120;
   if (boardVariant === 'square4') return -viewerBoardSlot * 90;
   if (boardVariant === 'pent5') return -viewerBoardSlot * 72;
   return -viewerBoardSlot * 60;
@@ -59,6 +63,20 @@ function regularPolygonPoints(sides: number, radius: number, offsetDeg: number):
     const rad = ((offsetDeg + (i * 360) / sides) * Math.PI) / 180;
     return `${500 + radius * Math.cos(rad)},${500 + radius * Math.sin(rad)}`;
   }).join(' ');
+}
+
+/** Smooth chamfered triangular wooden slab framing the 3-player Jackaroo petals */
+function buildTriangularSlabPoints(): string {
+  // 3 wide flat sides facing bottom (90°), top-left (210°), top-right (330°)
+  // with chamfered corners at 30°, 150°, 270°
+  const angles = [16, 44, 136, 164, 256, 284];
+  const radius = 486;
+  return angles
+    .map((deg) => {
+      const rad = (deg * Math.PI) / 180;
+      return `${500 + radius * Math.cos(rad)},${500 + radius * Math.sin(rad)}`;
+    })
+    .join(' ');
 }
 
 function getMarblePoint(
@@ -100,9 +118,21 @@ export const JackarooBoard: React.FC<JackarooBoardProps> = ({
   const rotationDeg = getRotationDeg(state.boardVariant, viewerBoardSlot);
 
   const holeRadius =
-    state.boardVariant === 'square4' ? 12.5 : state.boardVariant === 'pent5' ? 10.8 : 9.8;
+    state.boardVariant === 'tri3'
+      ? 13
+      : state.boardVariant === 'square4'
+        ? 12
+        : state.boardVariant === 'pent5'
+          ? 10.6
+          : 9.6;
   const marbleRadius =
-    state.boardVariant === 'square4' ? 14.8 : state.boardVariant === 'pent5' ? 12.6 : 11.4;
+    state.boardVariant === 'tri3'
+      ? 15.2
+      : state.boardVariant === 'square4'
+        ? 14.2
+        : state.boardVariant === 'pent5'
+          ? 12.4
+          : 11.2;
 
   // Map boardSlot -> player (for 2p, slots 1 & 3 are unused)
   const slotToPlayer = useMemo(() => {
@@ -117,10 +147,7 @@ export const JackarooBoard: React.FC<JackarooBoardProps> = ({
     state.discardPile.length > 0 ? state.discardPile[state.discardPile.length - 1] : null;
   const topDiscardRed = topDiscard && (topDiscard.suit === 'hearts' || topDiscard.suit === 'diamonds');
 
-  // Authentic wooden slab polygons matching user reference images:
-  // - square4: clipped-corner octagon (Image 2)
-  // - pent5: rounded 10-sided pentagon slab
-  // - hex6: circular slab (Image 1)
+  const triSlabPoints = useMemo(() => buildTriangularSlabPoints(), []);
   const octagonPoints = useMemo(() => regularPolygonPoints(8, 476, 22.5), []);
   const pentSlabPoints = useMemo(() => regularPolygonPoints(10, 474, 18), []);
 
@@ -136,6 +163,15 @@ export const JackarooBoard: React.FC<JackarooBoardProps> = ({
       ' Z'
     );
   }, [geom.trackPoints]);
+
+  const recentAffectedIds = useMemo(
+    () => new Set(state.lastAction?.affectedMarbleIds ?? []),
+    [state.lastAction]
+  );
+  const recentEatenIds = useMemo(
+    () => new Set(state.lastAction?.eatenMarbleIds ?? []),
+    [state.lastAction]
+  );
 
   return (
     <svg
@@ -158,11 +194,22 @@ export const JackarooBoard: React.FC<JackarooBoardProps> = ({
         <filter id="marbleShadow" x="-30%" y="-30%" width="160%" height="160%">
           <feDropShadow dx="0" dy="3" stdDeviation="3" floodColor="#000000" floodOpacity="0.38" />
         </filter>
+        <filter id="turnGlow" x="-40%" y="-40%" width="180%" height="180%">
+          <feDropShadow dx="0" dy="0" stdDeviation="6" floodColor="#e5b869" floodOpacity="0.78" />
+        </filter>
       </defs>
 
       <g transform={`rotate(${rotationDeg} 500 500)`}>
         {/* Outer Wooden Slab */}
-        {state.boardVariant === 'square4' ? (
+        {state.boardVariant === 'tri3' ? (
+          <polygon
+            points={triSlabPoints}
+            fill="url(#boardWoodGrad)"
+            stroke="var(--border-strong)"
+            strokeWidth="4"
+            strokeLinejoin="round"
+          />
+        ) : state.boardVariant === 'square4' ? (
           <polygon
             points={octagonPoints}
             fill="url(#boardWoodGrad)"
@@ -193,11 +240,11 @@ export const JackarooBoard: React.FC<JackarooBoardProps> = ({
         <circle
           cx="500"
           cy="500"
-          r="392"
+          r="372"
           fill="none"
           stroke="var(--border-subtle)"
           strokeWidth="1.5"
-          opacity="0.45"
+          opacity="0.4"
         />
 
         {/* Carved groove connecting outer track holes */}
@@ -322,7 +369,7 @@ export const JackarooBoard: React.FC<JackarooBoardProps> = ({
           />
 
           {topDiscard ? (
-            <g direction="ltr">
+            <g key={topDiscard.id} className="discard-card-anim" direction="ltr">
               <rect
                 x="-34"
                 y="-54"
@@ -381,39 +428,60 @@ export const JackarooBoard: React.FC<JackarooBoardProps> = ({
           </text>
         </g>
 
-        {/* Player Edge Badges (counter-rotated so names stay upright!) */}
+        {/* Player Edge Badges (active turn glows unmistakably!) */}
         {state.players.map((p) => {
           const anchor = geom.labelAnchors[p.boardSlot];
           const isTurn =
-            (state.phase === 'exchange' && !p.hasSelectedExchange) ||
-            (state.phase === 'playing' && state.currentTurnSeat === p.seatIndex) ||
-            (state.phase === 'forced_burn' && state.forcedBurnTargetSeat === p.seatIndex);
+            state.phase !== 'finished' &&
+            ((state.phase === 'exchange' && !p.hasSelectedExchange) ||
+              (state.phase === 'playing' && state.currentTurnSeat === p.seatIndex) ||
+              (state.phase === 'forced_burn' && state.forcedBurnTargetSeat === p.seatIndex));
 
           return (
             <g
               key={`label-${p.id}`}
               transform={`translate(${anchor.x} ${anchor.y}) rotate(${-rotationDeg})`}
             >
+              {isTurn && (
+                <rect
+                  x="-72"
+                  y="-22"
+                  width="144"
+                  height="42"
+                  rx="21"
+                  fill="none"
+                  stroke="var(--accent)"
+                  className="turn-halo-ring"
+                  filter="url(#turnGlow)"
+                />
+              )}
               <rect
-                x="-68"
-                y="-19"
-                width="136"
-                height="36"
-                rx="18"
-                fill="var(--bg-surface)"
-                stroke={isTurn ? 'var(--accent)' : SEAT_COLORS[p.seatIndex]}
-                strokeWidth={isTurn ? 3 : 2}
-                opacity="0.96"
+                x="-70"
+                y="-20"
+                width="140"
+                height="38"
+                rx="19"
+                fill={isTurn ? 'var(--bg-elevated)' : 'var(--bg-surface)'}
+                stroke={isTurn ? 'var(--accent)' : 'var(--border-strong)'}
+                strokeWidth={isTurn ? 3 : 1.5}
+                filter={isTurn ? 'url(#turnGlow)' : undefined}
+                opacity={isTurn ? 1 : 0.9}
+              />
+              <circle
+                cx="-54"
+                cy="-1"
+                r="5"
+                fill={SEAT_COLORS[p.seatIndex]}
               />
               <text
-                x="0"
+                x="6"
                 y="5"
                 textAnchor="middle"
                 fontSize="15"
                 fontWeight="700"
-                fill="var(--text-primary)"
+                fill={isTurn ? 'var(--accent)' : 'var(--text-primary)'}
               >
-                {p.avatar} {p.name.slice(0, 9)} ({p.handCount})
+                {p.avatar} {p.name.slice(0, 8)} ({p.handCount})
               </text>
             </g>
           );
@@ -427,6 +495,8 @@ export const JackarooBoard: React.FC<JackarooBoardProps> = ({
           const isSwapTarget = swapTargetMarbleIds.has(marble.id);
           const isSelected = selectedMarbleId === marble.id;
           const clickable = isSelectable || isSwapTarget;
+          const wasRecentlyMoved = recentAffectedIds.has(marble.id);
+          const wasRecentlyEaten = recentEatenIds.has(marble.id);
 
           return (
             <g
@@ -438,6 +508,17 @@ export const JackarooBoard: React.FC<JackarooBoardProps> = ({
               transform={`translate(${pt.x} ${pt.y})`}
               onClick={clickable ? () => onClickMarble(marble) : undefined}
             >
+              {/* Action Ripple Animation on move/spawn/swap/eat */}
+              {(wasRecentlyMoved || wasRecentlyEaten) && state.lastAction && (
+                <circle
+                  key={`${marble.id}_anim_${state.lastAction.timestamp}`}
+                  cx="0"
+                  cy="0"
+                  r={marbleRadius + 3}
+                  className={`action-ripple-ring ${wasRecentlyEaten ? 'capture' : ''}`}
+                />
+              )}
+
               {/* Selection / Available Halo */}
               {(isSelectable || isSwapTarget || isSelected) && (
                 <circle

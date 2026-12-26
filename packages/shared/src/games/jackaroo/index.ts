@@ -33,6 +33,17 @@ export const JACKAROO_MODES: GameModeOption[] = [
     seatTeams: [0, 1],
   },
   {
+    id: '3p_ffa',
+    label: { ar: '3 لاعبين (كل واحد لنفسه)', en: '3 Players (Free-for-All)' },
+    description: {
+      ar: 'لوحة ثلاثية مخصصة — كل لاعب لنفسه',
+      en: 'Dedicated triangular board — every player for themselves',
+    },
+    playerCount: 3,
+    teamCount: 0,
+    seatTeams: [0, 1, 2],
+  },
+  {
     id: '4p_ffa',
     label: { ar: '4 لاعبين (كل واحد لنفسه)', en: '4 Players (Free-for-All)' },
     description: {
