@@ -213,6 +213,7 @@
   position: relative;
   width: 100%;
   aspect-ratio: 1 / 1;
+  direction: ltr;
   background: var(--board-wood);
   border: 2px solid var(--border-strong);
   border-radius: var(--radius-md);
@@ -381,6 +382,7 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  direction: ltr;
   font-weight: 800;
   font-size: 0.95rem;
   color: var(--text-primary);
