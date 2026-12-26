@@ -390,7 +390,6 @@ export const HomePage: React.FC<HomePageProps> = ({
                 <GameCard
                   key={game.id}
                   game={game}
-                  featured={game.id === 'jackaroo' && !hasActiveFilters}
                   isFavorite={favoriteGames.includes(game.id)}
                   onToggleFavorite={toggleFavorite}
                   isGuideOpen={openGuideGameId === game.id}
