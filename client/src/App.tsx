@@ -257,9 +257,66 @@ export const App: React.FC = () => {
     const plugin = getGamePlugin(config.gameId);
     if (!plugin) return null;
     if ((rawState as { phase?: string })?.phase === 'finished') return null;
-    const secs = plugin.getTurnTimerSeconds(config.rules);
+    const secs = plugin.getTurnTimerSeconds(config.rules, rawState);
     return secs > 0 ? Date.now() + secs * 1000 : null;
   }, []);
+
+  // Determine active local viewer player using the game plugin (with Jackaroo exchange/forced_burn support)
+  const getLocalActivePlayerForState = useCallback((config: LocalGameConfig, rawState: unknown) => {
+    const plugin = getGamePlugin(config.gameId);
+    const activeId = plugin?.getCurrentTurnPlayerId(rawState);
+    if (activeId) {
+      const found = config.players.find((p) => p.id === activeId);
+      if (found) return found;
+    }
+    if (config.gameId === 'jackaroo') {
+      const st = rawState as JackarooState;
+      if (st.phase === 'exchange') {
+        return st.players.find((p) => p.exchangeCardId === null) ?? st.players[0];
+      }
+      const seat = st.phase === 'forced_burn' ? (st.forcedBurnTargetSeat ?? st.currentTurnSeat) : st.currentTurnSeat;
+      return st.players[seat] ?? st.players[0];
+    }
+    return config.players[0];
+  }, []);
+
+  const getLocalTurnKey = useCallback((gameId: string, rawState: unknown, activePlayerId: string) => {
+    if (gameId === 'jackaroo') {
+      const jState = rawState as JackarooState;
+      return `${jState.phase}_${activePlayerId}_${jState.discardPile.length}_${jState.players.filter((p) => p.exchangeCardId !== null).length}`;
+    }
+    const rawObj = rawState as {
+      phase?: string;
+      discardPile?: unknown[];
+      turnCount?: number;
+      roundNumber?: number;
+      turnNumber?: number;
+    };
+    return `${rawObj.phase ?? ''}_${activePlayerId}_${rawObj.discardPile?.length ?? 0}_${rawObj.turnCount ?? rawObj.turnNumber ?? rawObj.roundNumber ?? 0}`;
+  }, []);
+
+  const doesLocalTurnNeedHandoff = useCallback(
+    (config: LocalGameConfig, rawState: unknown, revealedForTurnKey: string | null) => {
+      const plugin = getGamePlugin(config.gameId);
+      const isFinished = plugin ? plugin.getMatchSummary(rawState) !== null : false;
+      if (isFinished || !config.useHandoffPrivacy) return false;
+      if (
+        config.gameId === 'lines-and-boxes' ||
+        config.gameId === 'knight-chase' ||
+        config.gameId === 'quoridor' ||
+        config.gameId === 'paper-soccer' ||
+        config.gameId === 'beach-towels' ||
+        config.gameId === 'pengoloo' ||
+        config.gameId === 'spyfall'
+      ) {
+        return false;
+      }
+      const activePlayer = getLocalActivePlayerForState(config, rawState);
+      const turnKey = getLocalTurnKey(config.gameId, rawState, activePlayer.id);
+      return revealedForTurnKey !== turnKey;
+    },
+    [getLocalActivePlayerForState, getLocalTurnKey],
+  );
 
   const handleLaunchLocalGame = (config: LocalGameConfig) => {
     const plugin = getGamePlugin(config.gameId);
@@ -270,15 +327,18 @@ export const App: React.FC = () => {
       players: config.players,
     });
 
+    const initialRevealedKey = config.useHandoffPrivacy ? null : 'open';
+    const waitingForReveal = doesLocalTurnNeedHandoff(config, rawState, initialRevealedKey);
+
     soundEngine.play('card');
     setLocalSession({
       config,
       rawState,
       history: [],
-      revealedForTurnKey: config.useHandoffPrivacy ? null : 'open',
+      revealedForTurnKey: initialRevealedKey,
       handoffDelayActive: false,
       reactions: [],
-      turnDeadline: computeLocalDeadline(config, rawState),
+      turnDeadline: waitingForReveal ? null : computeLocalDeadline(config, rawState),
     });
   };
 
@@ -296,36 +356,21 @@ export const App: React.FC = () => {
         if ((prev.rawState as { phase?: string })?.phase === 'finished') return prev;
         const out = plugin.onTurnTimeout(prev.rawState);
         playEventsSound(out.events);
+        const waitingForReveal = doesLocalTurnNeedHandoff(prev.config, out.state, prev.revealedForTurnKey);
         return {
           ...prev,
           history: [...prev.history.slice(-14), prev.rawState],
           rawState: out.state,
-          turnDeadline: computeLocalDeadline(prev.config, out.state),
+          turnDeadline: waitingForReveal ? null : computeLocalDeadline(prev.config, out.state),
         };
       });
     }, delay);
 
     return () => clearTimeout(timer);
-  }, [localSession?.turnDeadline, localSession?.rawState, computeLocalDeadline, playEventsSound]);
+  }, [localSession?.turnDeadline, localSession?.rawState, computeLocalDeadline, doesLocalTurnNeedHandoff, playEventsSound]);
 
-  // Determine active local viewer player using the game plugin (with Jackaroo exchange/forced_burn support)
-  const getLocalActivePlayer = (session: ActiveLocalSession) => {
-    const plugin = getGamePlugin(session.config.gameId);
-    const activeId = plugin?.getCurrentTurnPlayerId(session.rawState);
-    if (activeId) {
-      const found = session.config.players.find((p) => p.id === activeId);
-      if (found) return found;
-    }
-    if (session.config.gameId === 'jackaroo') {
-      const st = session.rawState as JackarooState;
-      if (st.phase === 'exchange') {
-        return st.players.find((p) => p.exchangeCardId === null) ?? st.players[0];
-      }
-      const seat = st.phase === 'forced_burn' ? (st.forcedBurnTargetSeat ?? st.currentTurnSeat) : st.currentTurnSeat;
-      return st.players[seat] ?? st.players[0];
-    }
-    return session.config.players[0];
-  };
+  const getLocalActivePlayer = (session: ActiveLocalSession) =>
+    getLocalActivePlayerForState(session.config, session.rawState);
 
   const handleLocalAction = (action: unknown) => {
     if (!localSession) return;
@@ -346,6 +391,7 @@ export const App: React.FC = () => {
     playEventsSound(res.events);
     const isMatchDone = plugin.getMatchSummary(res.state) !== null;
     const useDelay = localSession.config.useHandoffPrivacy && !isMatchDone;
+    const waitingForReveal = useDelay || doesLocalTurnNeedHandoff(localSession.config, res.state, localSession.revealedForTurnKey);
     setLocalSession((prev) =>
       prev
         ? {
@@ -353,13 +399,21 @@ export const App: React.FC = () => {
             history: [...prev.history.slice(-14), prev.rawState],
             rawState: res.state,
             handoffDelayActive: useDelay,
-            turnDeadline: computeLocalDeadline(prev.config, res.state),
+            turnDeadline: waitingForReveal ? null : computeLocalDeadline(prev.config, res.state),
           }
         : null
     );
     if (useDelay) {
       setTimeout(() => {
-        setLocalSession((prev) => (prev ? { ...prev, handoffDelayActive: false } : null));
+        setLocalSession((prev) => {
+          if (!prev) return null;
+          const stillNeedsReveal = doesLocalTurnNeedHandoff(prev.config, prev.rawState, prev.revealedForTurnKey);
+          return {
+            ...prev,
+            handoffDelayActive: false,
+            turnDeadline: stillNeedsReveal ? null : prev.turnDeadline ?? computeLocalDeadline(prev.config, prev.rawState),
+          };
+        });
       }, 1100);
     }
   };
@@ -369,11 +423,12 @@ export const App: React.FC = () => {
       if (!prev || prev.history.length === 0) return prev;
       const nextHistory = [...prev.history];
       const previousState = nextHistory.pop()!;
+      const waitingForReveal = doesLocalTurnNeedHandoff(prev.config, previousState, prev.revealedForTurnKey);
       return {
         ...prev,
         rawState: previousState,
         history: nextHistory,
-        turnDeadline: computeLocalDeadline(prev.config, previousState),
+        turnDeadline: waitingForReveal ? null : computeLocalDeadline(prev.config, previousState),
       };
     });
   };
@@ -432,28 +487,10 @@ export const App: React.FC = () => {
 
       const activePlayer = getLocalActivePlayer(localSession);
       const sanitized = plugin.sanitizeStateForPlayer(localSession.rawState, activePlayer.id);
-      const isFinished = plugin.getMatchSummary(localSession.rawState) !== null;
-
-      let turnKey = `${activePlayer.id}`;
-      if (localSession.config.gameId === 'jackaroo') {
-        const jState = localSession.rawState as JackarooState;
-        turnKey = `${jState.phase}_${activePlayer.id}_${jState.discardPile.length}_${jState.players.filter((p) => p.exchangeCardId !== null).length}`;
-      } else {
-        const rawObj = localSession.rawState as { phase?: string; discardPile?: unknown[]; turnCount?: number };
-        turnKey = `${rawObj.phase ?? ''}_${activePlayer.id}_${rawObj.discardPile?.length ?? 0}_${rawObj.turnCount ?? 0}`;
-      }
+      const turnKey = getLocalTurnKey(localSession.config.gameId, localSession.rawState, activePlayer.id);
       const needsHandoff =
-        localSession.config.gameId !== 'lines-and-boxes' &&
-        localSession.config.gameId !== 'knight-chase' &&
-        localSession.config.gameId !== 'quoridor' &&
-        localSession.config.gameId !== 'paper-soccer' &&
-        localSession.config.gameId !== 'beach-towels' &&
-        localSession.config.gameId !== 'pengoloo' &&
-        localSession.config.gameId !== 'spyfall' &&
-        localSession.config.useHandoffPrivacy &&
         !localSession.handoffDelayActive &&
-        !isFinished &&
-        localSession.revealedForTurnKey !== turnKey;
+        doesLocalTurnNeedHandoff(localSession.config, localSession.rawState, localSession.revealedForTurnKey);
 
       return (
         <GameComp
@@ -473,7 +510,13 @@ export const App: React.FC = () => {
                   avatar: activePlayer.avatar,
                   onReveal: () =>
                     setLocalSession((prev) =>
-                      prev ? { ...prev, revealedForTurnKey: turnKey } : null
+                      prev
+                        ? {
+                            ...prev,
+                            revealedForTurnKey: turnKey,
+                            turnDeadline: computeLocalDeadline(prev.config, prev.rawState),
+                          }
+                        : null
                     ),
                 }
               : null
