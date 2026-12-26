@@ -12,6 +12,7 @@ import { NumberRacePlugin } from './number-race/index.js';
 import { BeachTowelsPlugin } from './beach-towels/index.js';
 import { DoubleBingoPlugin } from './double-bingo/index.js';
 import { GuessWhoPlugin } from './guess-who/index.js';
+import { PengolooPlugin } from './pengoloo/index.js';
 
 /**
  * Playable Game Plugins Registry.
@@ -32,6 +33,7 @@ export const PLAYABLE_GAMES: Record<string, GamePlugin<any, any, any>> = {
   'beach-towels': BeachTowelsPlugin,
   'double-bingo': DoubleBingoPlugin,
   'guess-who': GuessWhoPlugin,
+  pengoloo: PengolooPlugin,
 };
 
 /**

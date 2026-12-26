@@ -12,6 +12,7 @@ import { NumberRaceGame } from './number-race/NumberRaceGame';
 import { BeachTowelsGame } from './beach-towels/BeachTowelsGame';
 import { DoubleBingoGame } from './double-bingo/DoubleBingoGame';
 import { GuessWhoGame } from './guess-who/GuessWhoGame';
+import { PengolooGame } from './pengoloo/PengolooGame';
 
 /**
  * Frontend Modular Game Registry.
@@ -32,6 +33,7 @@ export const GAME_COMPONENTS: Record<string, React.ComponentType<any>> = {
   'beach-towels': BeachTowelsGame,
   'double-bingo': DoubleBingoGame,
   'guess-who': GuessWhoGame,
+  pengoloo: PengolooGame,
 };
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any

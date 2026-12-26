@@ -448,6 +448,7 @@ export const App: React.FC = () => {
         localSession.config.gameId !== 'quoridor' &&
         localSession.config.gameId !== 'paper-soccer' &&
         localSession.config.gameId !== 'beach-towels' &&
+        localSession.config.gameId !== 'pengoloo' &&
         localSession.config.useHandoffPrivacy &&
         !localSession.handoffDelayActive &&
         !isFinished &&

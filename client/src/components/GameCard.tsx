@@ -122,6 +122,16 @@ function renderGameIcon(iconKey: GameCardMeta['iconKey']) {
           <path d="M17.5 6.5h2M18.5 5.5v2" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
         </svg>
       );
+    case 'pengoloo':
+      return (
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M6 15c0-5 2.5-9 6-9s6 4 6 9c0 3-2 4.5-6 4.5S6 18 6 15Z" fill="currentColor" fillOpacity="0.18" stroke="currentColor" strokeWidth="1.8" />
+          <circle cx="10" cy="10.5" r="1" fill="currentColor" />
+          <circle cx="14" cy="10.5" r="1" fill="currentColor" />
+          <path d="M10.5 12.5h3l-1.5 1.6-1.5-1.6Z" fill="#F59E0B" />
+          <ellipse cx="17.5" cy="17.5" rx="2.5" ry="3.2" fill="#3B82F6" stroke="currentColor" strokeWidth="1.2" />
+        </svg>
+      );
   }
 }
 
