@@ -123,6 +123,8 @@ export const UnoCardView: React.FC<UnoCardViewProps> = ({
             x="58"
             y="77"
             textAnchor="middle"
+            direction="ltr"
+            unicodeBidi="bidi-override"
             fill={palette.main}
             fontSize="16"
             fontWeight="900"
@@ -172,12 +174,12 @@ export const UnoCardView: React.FC<UnoCardViewProps> = ({
     .filter(Boolean)
     .join(' ');
 
+  const Tag = onClick ? 'button' : 'div';
+
   return (
-    <button
-      type="button"
+    <Tag
+      {...(onClick ? { type: 'button' as const, onClick } : {})}
       className={cls}
-      onClick={onClick}
-      disabled={!onClick}
       title={title}
       aria-label={title ?? corner}
     >
@@ -209,13 +211,16 @@ export const UnoCardView: React.FC<UnoCardViewProps> = ({
 
         {/* Top-left corner index */}
         <text
-          x="13"
-          y="25"
+          x="18"
+          y="26"
+          textAnchor="middle"
+          direction="ltr"
+          unicodeBidi="bidi-override"
           fill="#FFFFFF"
-          fontSize="16"
+          fontSize="14"
           fontWeight="900"
           fontFamily="system-ui, sans-serif"
-          stroke="rgba(0,0,0,0.3)"
+          stroke="rgba(0,0,0,0.35)"
           strokeWidth="1.2"
           paintOrder="stroke"
         >
@@ -225,13 +230,16 @@ export const UnoCardView: React.FC<UnoCardViewProps> = ({
         {/* Bottom-right corner index */}
         <g transform="rotate(180 50 70)">
           <text
-            x="13"
-            y="25"
+            x="18"
+            y="26"
+            textAnchor="middle"
+            direction="ltr"
+            unicodeBidi="bidi-override"
             fill="#FFFFFF"
-            fontSize="16"
+            fontSize="14"
             fontWeight="900"
             fontFamily="system-ui, sans-serif"
-            stroke="rgba(0,0,0,0.3)"
+            stroke="rgba(0,0,0,0.35)"
             strokeWidth="1.2"
             paintOrder="stroke"
           >
@@ -241,7 +249,7 @@ export const UnoCardView: React.FC<UnoCardViewProps> = ({
 
         {renderCenterArt()}
       </svg>
-    </button>
+    </Tag>
   );
 };
 
