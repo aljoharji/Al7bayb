@@ -16,6 +16,14 @@ function renderGameIcon(iconKey: GameCardMeta['iconKey']) {
   switch (iconKey) {
     case 'coup':
       return <Crown size={24} />;
+    case 'insan-hayawan':
+      return (
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <rect x="3" y="3" width="18" height="18" rx="4" fill="currentColor" fillOpacity="0.14" stroke="currentColor" strokeWidth="1.8" />
+          <path d="M7 8H17M7 12H14M7 16H11" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" />
+          <circle cx="16.5" cy="15.5" r="2.2" fill="currentColor" />
+        </svg>
+      );
     case 'jackaroo':
       return <Compass size={24} />;
     case 'raht_feiha':

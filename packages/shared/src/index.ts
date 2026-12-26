@@ -21,4 +21,5 @@ export * from './games/al-talmeeh/index.js';
 export * from './games/spyfall/index.js';
 export * from './games/cockroach-poker/index.js';
 export * from './games/coup/index.js';
+export * from './games/insan-hayawan/index.js';
 export { canPlayUnoCard, canJumpInCard, getCardPoints, getCardLabel } from './games/uno/engine.js';
