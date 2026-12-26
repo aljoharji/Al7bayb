@@ -152,7 +152,11 @@ export const App: React.FC = () => {
           const me = Array.isArray(gs.players) ? gs.players.find((p: any) => p.id === profile.id) : null;
           const winners: string[] = Array.isArray(gs.winnerPlayerIds) ? gs.winnerPlayerIds : [];
           if (me) {
-            recordLifetimeMatch(winners.includes(profile.id), me.kills ?? me.attacksPlayed ?? 0);
+            recordLifetimeMatch(
+              winners.includes(profile.id),
+              me.kills ?? me.attacksPlayed ?? 0,
+              snapshot.gameId
+            );
           }
         }
       }

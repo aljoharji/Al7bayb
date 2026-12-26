@@ -51,46 +51,7 @@ export const PLAYABLE_GAMES: Record<string, GamePlugin<any, any, any>> = {
 /**
  * Upcoming games showcased gently on the Al7bayb hub so friends see the growing tabletop collection.
  */
-export const COMING_SOON_GAMES: GameCardMeta[] = [
-  {
-    id: 'baloot',
-    status: 'coming_soon',
-    title: { ar: 'بلوت', en: 'Baloot' },
-    subtitle: { ar: 'صن وحكم ومشاريع الجلسة', en: 'Sun, Hokom & classic Saudi trick-taking' },
-    description: {
-      ar: 'لعبة البلوت السعودية الأصيلة بمشاريعها وحسبة القيد والدبل.',
-      en: 'Authentic Saudi Baloot with projects, doubling, and classic scoring.',
-    },
-    minPlayers: 4,
-    maxPlayers: 4,
-    estimatedMinutes: '15–30',
-    accentToken: 'ochre',
-    iconKey: 'baloot',
-    tags: [
-      { ar: '4 لاعبين', en: '4 Players' },
-      { ar: 'فرق 2 ضد 2', en: '2v2 Teams' },
-    ],
-  },
-  {
-    id: 'ludo',
-    status: 'coming_soon',
-    title: { ar: 'لودو', en: 'Ludo' },
-    subtitle: { ar: 'نرد وسباق للبيت بدون تعقيد', en: 'Classic dice race to home' },
-    description: {
-      ar: 'لعبة اللودو الكلاسيكية بمربعات الأمان واللعب الفردي أو الفرق.',
-      en: 'Relaxed classic Ludo with safe squares and team or solo modes.',
-    },
-    minPlayers: 2,
-    maxPlayers: 4,
-    estimatedMinutes: '15–25',
-    accentToken: 'slate',
-    iconKey: 'ludo',
-    tags: [
-      { ar: '2 – 4 لاعبين', en: '2–4 Players' },
-      { ar: 'كلاسيكية', en: 'Classic' },
-    ],
-  },
-];
+export const COMING_SOON_GAMES: GameCardMeta[] = [];
 
 export const ALL_GAME_CARDS: GameCardMeta[] = [
   ...Object.values(PLAYABLE_GAMES).map((g) => g.meta),

@@ -1,13 +1,30 @@
-import React from 'react';
-import { Globe, Smartphone, Spade, Layers, Dices, Eye, Compass, Flame, Crown, Heart } from 'lucide-react';
+import React, { useState } from 'react';
+import {
+  Globe,
+  Smartphone,
+  Spade,
+  Layers,
+  Dices,
+  Eye,
+  Compass,
+  Flame,
+  Crown,
+  Heart,
+  HelpCircle,
+  ChevronDown,
+  ChevronUp,
+} from 'lucide-react';
 import type { GameCardMeta } from '@al7bayb/shared';
 import { useI18n } from '../i18n';
+import { GAME_QUICK_GUIDES } from '../lib/gameQuickGuides';
 
 interface GameCardProps {
   game: GameCardMeta;
   featured?: boolean;
   isFavorite?: boolean;
   onToggleFavorite?: (gameId: string) => void;
+  isGuideOpen?: boolean;
+  onToggleGuide?: (gameId: string) => void;
   onCreateOnline: (gameId: string) => void;
   onStartLocal: (gameId: string) => void;
 }
@@ -180,11 +197,15 @@ export const GameCard: React.FC<GameCardProps> = ({
   featured = false,
   isFavorite = false,
   onToggleFavorite,
+  isGuideOpen = false,
+  onToggleGuide,
   onCreateOnline,
   onStartLocal,
 }) => {
   const { t, loc } = useI18n();
   const playable = game.status === 'playable';
+  const [thumbFailed, setThumbFailed] = useState(false);
+  const guideBullets = GAME_QUICK_GUIDES[game.id];
 
   return (
     <article
@@ -193,8 +214,21 @@ export const GameCard: React.FC<GameCardProps> = ({
     >
       <div>
         <div className="game-card-top">
-          <div className="game-icon-box" aria-hidden="true">
-            {renderGameIcon(game.iconKey)}
+          <div className="game-card-identity">
+            <div className="game-icon-box" aria-hidden="true">
+              {renderGameIcon(game.iconKey)}
+            </div>
+            {playable && !thumbFailed && (
+              <div className="game-card-thumb-wrap">
+                <img
+                  src={`/thumbnails/${game.id}.webp`}
+                  alt={loc(game.title)}
+                  className="game-card-thumb"
+                  loading="lazy"
+                  onError={() => setThumbFailed(true)}
+                />
+              </div>
+            )}
           </div>
           <div className="game-card-top-actions">
             <span className={`game-status-tag ${playable ? 'live' : ''}`}>
@@ -230,6 +264,34 @@ export const GameCard: React.FC<GameCardProps> = ({
             {game.estimatedMinutes} {t.minutes}
           </span>
         </div>
+
+        {playable && guideBullets && onToggleGuide && (
+          <div className="game-quick-guide-wrap">
+            <button
+              id={`guide-toggle-${game.id}`}
+              type="button"
+              className={`game-quick-guide-btn ${isGuideOpen ? 'open' : ''}`}
+              aria-expanded={isGuideOpen}
+              onClick={() => onToggleGuide(game.id)}
+            >
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                <HelpCircle size={14} />
+                <span>{isGuideOpen ? t.quickGuideHide : t.quickGuideToggle}</span>
+              </span>
+              {isGuideOpen ? <ChevronUp size={15} /> : <ChevronDown size={15} />}
+            </button>
+
+            {isGuideOpen && (
+              <div className="game-quick-guide-panel" role="region" aria-label={t.quickGuideToggle}>
+                <ul className="game-quick-guide-list">
+                  {guideBullets.map((item, idx) => (
+                    <li key={idx}>{loc(item)}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </div>
+        )}
       </div>
 
       {playable && (

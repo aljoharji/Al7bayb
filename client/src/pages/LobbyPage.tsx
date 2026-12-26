@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Copy, Check, LogOut, Play, Crown, Users } from 'lucide-react';
+import { Copy, Check, LogOut, Play, Crown, Users, Share2, MessageCircle } from 'lucide-react';
 import {
   ALL_GAME_CARDS,
   PLAYER_COLOR_PALETTE,
@@ -10,6 +10,7 @@ import {
 import { useI18n } from '../i18n';
 import { RulesConfigurator } from '../components/RulesConfigurator';
 import { SessionScoreboard } from '../components/SessionScoreboard';
+import { buildRoomInviteUrl, buildShortRoomMessage, buildWhatsAppUrl, shareOrCopyText } from '../lib/share';
 
 interface LobbyPageProps {
   room: RoomSnapshot;
@@ -32,7 +33,7 @@ export const LobbyPage: React.FC<LobbyPageProps> = ({
   onLeaveRoom,
   onNotify,
 }) => {
-  const { t, loc } = useI18n();
+  const { t, loc, lang } = useI18n();
   const [copied, setCopied] = useState(false);
 
   const isHost = room.hostId === myPlayerId;
@@ -44,15 +45,25 @@ export const LobbyPage: React.FC<LobbyPageProps> = ({
   const seatedPlayers = room.players.filter((p) => p.seatIndex !== null);
   const canStart = isHost && seatedPlayers.length === mode.playerCount;
 
+  const inviteUrl = buildRoomInviteUrl(room.code);
+  const shortInviteText = buildShortRoomMessage(room.code, inviteUrl, lang);
+  const whatsAppUrl = buildWhatsAppUrl(shortInviteText);
+
   const handleCopyInvite = async () => {
-    const url = `${window.location.origin}/?room=${room.code}`;
     try {
-      await navigator.clipboard.writeText(url);
+      await navigator.clipboard.writeText(inviteUrl);
       setCopied(true);
       onNotify(t.copied);
       setTimeout(() => setCopied(false), 2000);
     } catch {
-      onNotify(url);
+      onNotify(inviteUrl);
+    }
+  };
+
+  const handleShareInvite = async () => {
+    const result = await shareOrCopyText(shortInviteText, t.brand);
+    if (result === 'copied') {
+      onNotify(t.inviteCopied);
     }
   };
 
@@ -69,15 +80,38 @@ export const LobbyPage: React.FC<LobbyPageProps> = ({
               </div>
             </div>
 
-            <button
-              id="copy-invite-btn"
-              type="button"
-              className="btn btn-secondary btn-sm"
-              onClick={handleCopyInvite}
-            >
-              {copied ? <Check size={15} /> : <Copy size={15} />}
-              <span>{copied ? t.copied : t.copyInviteLink}</span>
-            </button>
+            <div className="invite-actions-group">
+              <button
+                id="copy-invite-btn"
+                type="button"
+                className="btn btn-secondary btn-sm"
+                onClick={handleCopyInvite}
+              >
+                {copied ? <Check size={15} /> : <Copy size={15} />}
+                <span>{copied ? t.copied : t.copyInviteLink}</span>
+              </button>
+
+              <button
+                id="lobby-invite-share-btn"
+                type="button"
+                className="btn btn-secondary btn-sm"
+                onClick={handleShareInvite}
+              >
+                <Share2 size={15} />
+                <span>{t.inviteBtn}</span>
+              </button>
+
+              <a
+                id="lobby-whatsapp-btn"
+                href={whatsAppUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn btn-sm whatsapp-btn"
+              >
+                <MessageCircle size={15} />
+                <span>{t.whatsappShare}</span>
+              </a>
+            </div>
           </div>
 
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>

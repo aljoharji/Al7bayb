@@ -1,4 +1,5 @@
 import { AVATAR_OPTIONS, type Language, type PlayerProfile, type ThemeId } from '@al7bayb/shared';
+import { computeUnlockedAchievementIds } from './achievements';
 
 const KEYS = {
   profile: 'al7bayb_profile_v1',
@@ -10,10 +11,21 @@ const KEYS = {
   favoriteGames: 'al7bayb_favorite_games_v1',
 };
 
+export interface PerGameStats {
+  played: number;
+  wins: number;
+  lastWinAt?: string;
+  lastPlayedAt?: string;
+}
+
 export interface LifetimeBrowserStats {
   gamesPlayed: number;
   wins: number;
   kills: number;
+  currentWinStreak: number;
+  longestWinStreak: number;
+  perGame: Record<string, PerGameStats>;
+  unlockedAchievements: string[];
 }
 
 function randomId(): string {
@@ -110,30 +122,65 @@ export function saveSoundMuted(muted: boolean): void {
   }
 }
 
+function emptyLifetimeStats(): LifetimeBrowserStats {
+  return {
+    gamesPlayed: 0,
+    wins: 0,
+    kills: 0,
+    currentWinStreak: 0,
+    longestWinStreak: 0,
+    perGame: {},
+    unlockedAchievements: [],
+  };
+}
+
 export function loadLifetimeStats(): LifetimeBrowserStats {
   try {
     const raw = localStorage.getItem(KEYS.stats);
     if (raw) {
       const parsed = JSON.parse(raw) as Partial<LifetimeBrowserStats>;
-      return {
+      const base: LifetimeBrowserStats = {
         gamesPlayed: parsed.gamesPlayed ?? 0,
         wins: parsed.wins ?? 0,
         kills: parsed.kills ?? 0,
+        currentWinStreak: parsed.currentWinStreak ?? 0,
+        longestWinStreak: parsed.longestWinStreak ?? 0,
+        perGame: parsed.perGame && typeof parsed.perGame === 'object' ? parsed.perGame : {},
+        unlockedAchievements: Array.isArray(parsed.unlockedAchievements) ? parsed.unlockedAchievements : [],
       };
+      base.unlockedAchievements = computeUnlockedAchievementIds(base);
+      return base;
     }
   } catch {
     // ignore
   }
-  return { gamesPlayed: 0, wins: 0, kills: 0 };
+  return emptyLifetimeStats();
 }
 
-export function recordLifetimeMatch(didWin: boolean, kills: number): LifetimeBrowserStats {
+export function recordLifetimeMatch(didWin: boolean, kills: number, gameId?: string): LifetimeBrowserStats {
   const cur = loadLifetimeStats();
+  const nextStreak = didWin ? cur.currentWinStreak + 1 : 0;
+  const nowIso = new Date().toISOString();
+  const nextPerGame: Record<string, PerGameStats> = { ...cur.perGame };
+  if (gameId) {
+    const prevGame = nextPerGame[gameId] ?? { played: 0, wins: 0 };
+    nextPerGame[gameId] = {
+      played: prevGame.played + 1,
+      wins: prevGame.wins + (didWin ? 1 : 0),
+      lastPlayedAt: nowIso,
+      lastWinAt: didWin ? nowIso : prevGame.lastWinAt,
+    };
+  }
   const next: LifetimeBrowserStats = {
     gamesPlayed: cur.gamesPlayed + 1,
     wins: cur.wins + (didWin ? 1 : 0),
     kills: cur.kills + kills,
+    currentWinStreak: nextStreak,
+    longestWinStreak: Math.max(cur.longestWinStreak, nextStreak),
+    perGame: nextPerGame,
+    unlockedAchievements: cur.unlockedAchievements,
   };
+  next.unlockedAchievements = computeUnlockedAchievementIds(next);
   try {
     localStorage.setItem(KEYS.stats, JSON.stringify(next));
   } catch {

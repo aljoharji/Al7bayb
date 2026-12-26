@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { ArrowRight, ArrowLeft, X, Play, Search, Heart } from 'lucide-react';
+import { ArrowRight, ArrowLeft, X, Play, Search, Heart, Share2, MessageCircle } from 'lucide-react';
 import {
   ALL_GAME_CARDS,
   AVATAR_OPTIONS,
@@ -12,6 +12,8 @@ import { useI18n } from '../i18n';
 import { GameCard } from '../components/GameCard';
 import { RulesConfigurator } from '../components/RulesConfigurator';
 import { loadFavoriteGames, saveFavoriteGames } from '../lib/storage';
+import { PwaInstallBanner } from '../components/PwaInstallBanner';
+import { buildWhatsAppUrl, shareOrCopyText } from '../lib/share';
 
 export interface LocalGameConfig {
   gameId: string;
@@ -85,6 +87,21 @@ export const HomePage: React.FC<HomePageProps> = ({
   const [playersFilter, setPlayersFilter] = useState<'any' | number>('any');
   const [durationFilter, setDurationFilter] = useState<DurationFilter>('any');
   const [favoriteGames, setFavoriteGames] = useState<string[]>(() => loadFavoriteGames());
+  const [openGuideGameId, setOpenGuideGameId] = useState<string | null>(null);
+
+  const siteUrl = typeof window !== 'undefined' ? window.location.origin : '';
+  const siteWhatsAppUrl = buildWhatsAppUrl(siteUrl);
+
+  const handleToggleGuide = (gameId: string) => {
+    setOpenGuideGameId((prev) => (prev === gameId ? null : gameId));
+  };
+
+  const handleShareSite = async () => {
+    const result = await shareOrCopyText(siteUrl, t.brand);
+    if (result === 'copied') {
+      onNotify(t.inviteCopied);
+    }
+  };
 
   useEffect(() => {
     saveFavoriteGames(favoriteGames);
@@ -213,11 +230,34 @@ export const HomePage: React.FC<HomePageProps> = ({
   return (
     <main className="hub-main">
       <div className="container">
+        <PwaInstallBanner />
+
         {/* Hero + Join Room Bar */}
         <section className="hub-hero">
           <div className="hub-hero-copy">
             <h1 className="hub-title">{t.heroTitle}</h1>
             <p className="hub-subtitle">{t.heroSubtitle}</p>
+            <div className="home-share-row">
+              <button
+                id="home-invite-share-btn"
+                type="button"
+                className="btn btn-secondary btn-sm"
+                onClick={handleShareSite}
+              >
+                <Share2 size={14} />
+                <span>{t.inviteBtn}</span>
+              </button>
+              <a
+                id="home-whatsapp-share-btn"
+                href={siteWhatsAppUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn btn-sm whatsapp-btn"
+              >
+                <MessageCircle size={14} />
+                <span>{t.whatsappShare}</span>
+              </a>
+            </div>
           </div>
 
           <form className="join-bar" onSubmit={handleJoinSubmit}>
@@ -353,6 +393,8 @@ export const HomePage: React.FC<HomePageProps> = ({
                   featured={game.id === 'jackaroo' && !hasActiveFilters}
                   isFavorite={favoriteGames.includes(game.id)}
                   onToggleFavorite={toggleFavorite}
+                  isGuideOpen={openGuideGameId === game.id}
+                  onToggleGuide={handleToggleGuide}
                   onCreateOnline={onCreateOnlineRoom}
                   onStartLocal={openLocalSetup}
                 />

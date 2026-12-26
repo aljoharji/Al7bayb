@@ -238,6 +238,7 @@
   font-size: 0.84rem;
 }
 
+/* ===== Homepage search, filters, and favorites ===== */
 /* Search, filters & favorites */
 .games-toolbar {
   display: flex;
@@ -445,3 +446,297 @@
     flex: 1;
   }
 }
+/* ===== Compact board thumbnail next to card icon ===== */
+/* Compact board thumbnail next to card icon */
+.game-card-identity {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.game-card-thumb-wrap {
+  width: 92px;
+  height: 54px;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-canvas);
+  flex-shrink: 0;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.22);
+}
+
+.game-card-thumb {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+/* Card Quick Guide Accordion */
+.game-quick-guide-wrap {
+  margin-bottom: 14px;
+}
+
+.game-quick-guide-btn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-canvas);
+  color: var(--text-secondary);
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color var(--transition-fast), color var(--transition-fast), background-color var(--transition-fast);
+}
+
+.game-quick-guide-btn:hover,
+.game-quick-guide-btn.open {
+  color: var(--accent);
+  border-color: var(--border-strong);
+  background: var(--bg-elevated);
+}
+
+.game-quick-guide-panel {
+  margin-top: 8px;
+  padding: 10px 14px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-canvas);
+}
+
+.game-quick-guide-list {
+  margin: 0;
+  padding-inline-start: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 0.82rem;
+  line-height: 1.55;
+  color: var(--text-secondary);
+}
+
+/* Share & WhatsApp buttons */
+.invite-actions-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.home-share-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.whatsapp-btn {
+  background: rgba(37, 211, 102, 0.14);
+  color: #4ade80;
+  border: 1px solid rgba(37, 211, 102, 0.34);
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.whatsapp-btn:hover {
+  background: rgba(37, 211, 102, 0.24);
+  border-color: rgba(37, 211, 102, 0.52);
+  color: #86efac;
+}
+
+[data-theme='calm-sand'] .whatsapp-btn {
+  background: rgba(21, 128, 61, 0.1);
+  color: #15803d;
+  border-color: rgba(21, 128, 61, 0.28);
+}
+
+/* PWA install banner */
+.pwa-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 12px 16px;
+  margin-bottom: 22px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+}
+
+.pwa-banner-info {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.pwa-banner-icon {
+  border-radius: 10px;
+  flex-shrink: 0;
+}
+
+.pwa-banner-title {
+  font-weight: 700;
+  font-size: 0.92rem;
+}
+
+.pwa-banner-desc {
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+}
+
+.pwa-banner-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Profile modal stats & achievements */
+.profile-section {
+  margin-bottom: 16px;
+}
+
+.profile-section-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 8px;
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+}
+
+.profile-ach-count {
+  margin-inline-start: auto;
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--accent);
+}
+
+.profile-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  padding: 12px;
+  text-align: center;
+  border-radius: var(--radius-md);
+}
+
+@media (max-width: 480px) {
+  .profile-stats-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.profile-stat-val {
+  font-weight: 700;
+  font-size: 1.15rem;
+}
+
+.profile-stat-val.accent {
+  color: var(--accent);
+}
+
+.profile-stat-label {
+  font-size: 0.74rem;
+  color: var(--text-muted);
+}
+
+.profile-per-game-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 170px;
+  overflow-y: auto;
+}
+
+.profile-per-game-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-canvas);
+  border: 1px solid var(--border-subtle);
+}
+
+.profile-per-game-name {
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+.profile-per-game-sub {
+  font-size: 0.74rem;
+  color: var(--text-muted);
+}
+
+.profile-per-game-nums {
+  display: flex;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.profile-win-tag {
+  color: var(--accent);
+  border-color: var(--border-strong);
+}
+
+.profile-achievements-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  max-height: 210px;
+  overflow-y: auto;
+}
+
+@media (max-width: 480px) {
+  .profile-achievements-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.profile-ach-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-canvas);
+}
+
+.profile-ach-card.unlocked {
+  border-color: var(--border-strong);
+  background: var(--accent-soft);
+}
+
+.profile-ach-card.locked {
+  opacity: 0.52;
+  filter: grayscale(0.75);
+}
+
+.profile-ach-emoji {
+  font-size: 1.35rem;
+  flex-shrink: 0;
+}
+
+.profile-ach-title {
+  font-size: 0.84rem;
+  font-weight: 700;
+}
+
+.profile-ach-desc {
+  font-size: 0.72rem;
+  color: var(--text-secondary);
+}
+
