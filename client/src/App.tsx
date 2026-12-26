@@ -4,7 +4,6 @@ import {
   QUICK_REACTIONS,
   type GameEngineEvent,
   type JackarooAction,
-  type JackarooState,
   type PlayerProfile,
   type QuickReaction,
   type RoomSnapshot,
@@ -14,6 +13,11 @@ import {
 import { useI18n } from './i18n';
 import { getSocket } from './lib/socket';
 import { soundEngine } from './lib/sound';
+import {
+  doesLocalTurnNeedHandoff,
+  getLocalActivePlayerForState,
+  getLocalTurnKey,
+} from './lib/localHandoff';
 import {
   loadPlayerProfile,
   loadStoredTheme,
@@ -37,7 +41,6 @@ interface ActiveLocalSession {
   rawState: unknown;
   history: unknown[];
   revealedForTurnKey: string | null;
-  handoffDelayActive: boolean;
   reactions: QuickReaction[];
   turnDeadline: number | null;
 }
@@ -261,63 +264,6 @@ export const App: React.FC = () => {
     return secs > 0 ? Date.now() + secs * 1000 : null;
   }, []);
 
-  // Determine active local viewer player using the game plugin (with Jackaroo exchange/forced_burn support)
-  const getLocalActivePlayerForState = useCallback((config: LocalGameConfig, rawState: unknown) => {
-    const plugin = getGamePlugin(config.gameId);
-    const activeId = plugin?.getCurrentTurnPlayerId(rawState);
-    if (activeId) {
-      const found = config.players.find((p) => p.id === activeId);
-      if (found) return found;
-    }
-    if (config.gameId === 'jackaroo') {
-      const st = rawState as JackarooState;
-      if (st.phase === 'exchange') {
-        return st.players.find((p) => p.exchangeCardId === null) ?? st.players[0];
-      }
-      const seat = st.phase === 'forced_burn' ? (st.forcedBurnTargetSeat ?? st.currentTurnSeat) : st.currentTurnSeat;
-      return st.players[seat] ?? st.players[0];
-    }
-    return config.players[0];
-  }, []);
-
-  const getLocalTurnKey = useCallback((gameId: string, rawState: unknown, activePlayerId: string) => {
-    if (gameId === 'jackaroo') {
-      const jState = rawState as JackarooState;
-      return `${jState.phase}_${activePlayerId}_${jState.discardPile.length}_${jState.players.filter((p) => p.exchangeCardId !== null).length}`;
-    }
-    const rawObj = rawState as {
-      phase?: string;
-      discardPile?: unknown[];
-      turnCount?: number;
-      roundNumber?: number;
-      turnNumber?: number;
-    };
-    return `${rawObj.phase ?? ''}_${activePlayerId}_${rawObj.discardPile?.length ?? 0}_${rawObj.turnCount ?? rawObj.turnNumber ?? rawObj.roundNumber ?? 0}`;
-  }, []);
-
-  const doesLocalTurnNeedHandoff = useCallback(
-    (config: LocalGameConfig, rawState: unknown, revealedForTurnKey: string | null) => {
-      const plugin = getGamePlugin(config.gameId);
-      const isFinished = plugin ? plugin.getMatchSummary(rawState) !== null : false;
-      if (isFinished || !config.useHandoffPrivacy) return false;
-      if (
-        config.gameId === 'lines-and-boxes' ||
-        config.gameId === 'knight-chase' ||
-        config.gameId === 'quoridor' ||
-        config.gameId === 'paper-soccer' ||
-        config.gameId === 'beach-towels' ||
-        config.gameId === 'pengoloo' ||
-        config.gameId === 'spyfall'
-      ) {
-        return false;
-      }
-      const activePlayer = getLocalActivePlayerForState(config, rawState);
-      const turnKey = getLocalTurnKey(config.gameId, rawState, activePlayer.id);
-      return revealedForTurnKey !== turnKey;
-    },
-    [getLocalActivePlayerForState, getLocalTurnKey],
-  );
-
   const handleLaunchLocalGame = (config: LocalGameConfig) => {
     const plugin = getGamePlugin(config.gameId);
     if (!plugin) return;
@@ -336,7 +282,6 @@ export const App: React.FC = () => {
       rawState,
       history: [],
       revealedForTurnKey: initialRevealedKey,
-      handoffDelayActive: false,
       reactions: [],
       turnDeadline: waitingForReveal ? null : computeLocalDeadline(config, rawState),
     });
@@ -367,7 +312,7 @@ export const App: React.FC = () => {
     }, delay);
 
     return () => clearTimeout(timer);
-  }, [localSession?.turnDeadline, localSession?.rawState, computeLocalDeadline, doesLocalTurnNeedHandoff, playEventsSound]);
+  }, [localSession?.turnDeadline, localSession?.rawState, computeLocalDeadline, playEventsSound]);
 
   const getLocalActivePlayer = (session: ActiveLocalSession) =>
     getLocalActivePlayerForState(session.config, session.rawState);
@@ -389,33 +334,17 @@ export const App: React.FC = () => {
       return;
     }
     playEventsSound(res.events);
-    const isMatchDone = plugin.getMatchSummary(res.state) !== null;
-    const useDelay = localSession.config.useHandoffPrivacy && !isMatchDone;
-    const waitingForReveal = useDelay || doesLocalTurnNeedHandoff(localSession.config, res.state, localSession.revealedForTurnKey);
+    const waitingForReveal = doesLocalTurnNeedHandoff(localSession.config, res.state, localSession.revealedForTurnKey);
     setLocalSession((prev) =>
       prev
         ? {
             ...prev,
             history: [...prev.history.slice(-14), prev.rawState],
             rawState: res.state,
-            handoffDelayActive: useDelay,
             turnDeadline: waitingForReveal ? null : computeLocalDeadline(prev.config, res.state),
           }
         : null
     );
-    if (useDelay) {
-      setTimeout(() => {
-        setLocalSession((prev) => {
-          if (!prev) return null;
-          const stillNeedsReveal = doesLocalTurnNeedHandoff(prev.config, prev.rawState, prev.revealedForTurnKey);
-          return {
-            ...prev,
-            handoffDelayActive: false,
-            turnDeadline: stillNeedsReveal ? null : prev.turnDeadline ?? computeLocalDeadline(prev.config, prev.rawState),
-          };
-        });
-      }, 1100);
-    }
   };
 
   const handleLocalUndo = () => {
@@ -488,9 +417,11 @@ export const App: React.FC = () => {
       const activePlayer = getLocalActivePlayer(localSession);
       const sanitized = plugin.sanitizeStateForPlayer(localSession.rawState, activePlayer.id);
       const turnKey = getLocalTurnKey(localSession.config.gameId, localSession.rawState, activePlayer.id);
-      const needsHandoff =
-        !localSession.handoffDelayActive &&
-        doesLocalTurnNeedHandoff(localSession.config, localSession.rawState, localSession.revealedForTurnKey);
+      const needsHandoff = doesLocalTurnNeedHandoff(
+        localSession.config,
+        localSession.rawState,
+        localSession.revealedForTurnKey,
+      );
 
       return (
         <GameComp
