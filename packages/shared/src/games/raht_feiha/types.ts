@@ -79,10 +79,11 @@ export interface SanitizedRahtFeihaPlayer {
 }
 
 export interface PendingNopeAction {
-  kind: 'attack' | 'skip' | 'shuffle' | 'see_future' | 'favor' | 'combo_pair' | 'combo_triple';
+  kind: 'attack' | 'skip' | 'shuffle' | 'see_future' | 'favor' | 'combo_pair' | 'combo_triple' | 'combo_five';
   actorId: string;
   targetPlayerId?: string;
   requestedCardType?: RahtFeihaCardType;
+  targetDiscardCardId?: string;
   cardIds: string[];
   nopeCount: number; // odd = cancelled, even = executes
   nopeHistory: Array<{ playerId: string; playerName: string }>;
@@ -145,7 +146,13 @@ export interface SanitizedRahtFeihaState {
 
 export type RahtFeihaAction =
   | { type: 'play_card'; cardId: string; targetPlayerId?: string }
-  | { type: 'play_combo'; cardIds: string[]; targetPlayerId: string; requestedCardType?: RahtFeihaCardType }
+  | {
+      type: 'play_combo';
+      cardIds: string[];
+      targetPlayerId?: string;
+      requestedCardType?: RahtFeihaCardType;
+      targetDiscardCardId?: string;
+    }
   | { type: 'draw_card' }
   | { type: 'play_nope'; cardId: string }
   | { type: 'pass_nope' }

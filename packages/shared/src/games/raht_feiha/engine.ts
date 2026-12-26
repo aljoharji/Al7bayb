@@ -365,6 +365,23 @@ function executePendingAction(
       }
       break;
     }
+    case 'combo_five': {
+      const targetId = pending.targetDiscardCardId;
+      if (!targetId) break;
+      const idx = state.discardPile.findIndex((c) => c.id === targetId && c.type !== 'raht_feiha');
+      if (idx >= 0) {
+        const [recovered] = state.discardPile.splice(idx, 1);
+        actor.hand.push(recovered);
+        const cardTitle = RAHT_FEIHA_CARD_META[recovered.type].title;
+        const msg: LocalizedText = {
+          ar: `♻️ ${actor.name} لعب 5 كروت مختلفة وأخذ «${cardTitle.ar}» من الأرض!`,
+          en: `♻️ ${actor.name} played 5 different cards and took "${cardTitle.en}" from the discard pile!`,
+        };
+        pushLog(state, 'steal', msg, actor.id);
+        events.push({ type: 'deal', actorId: actor.id, message: msg });
+      }
+      break;
+    }
   }
 }
 
@@ -679,9 +696,16 @@ export function applyRahtFeihaAction(
     if (!state.rules.enableCombos) {
       return { state: rawState, events, error: { ar: 'الكومبو معطّل في القوانين', en: 'Combos are disabled' } };
     }
-    const { cardIds, targetPlayerId, requestedCardType } = action;
-    if (cardIds.length !== 2 && cardIds.length !== 3) {
-      return { state: rawState, events, error: { ar: 'الكومبو يتطلب كرتين أو 3 كروت متطابقة', en: 'Combo requires 2 or 3 matching cards' } };
+    const { cardIds, targetPlayerId, requestedCardType, targetDiscardCardId } = action;
+    if (cardIds.length !== 2 && cardIds.length !== 3 && cardIds.length !== 5) {
+      return {
+        state: rawState,
+        events,
+        error: {
+          ar: 'الكومبو يتطلب كرتين متطابقين، أو 3 متطابقة، أو 5 مختلفة',
+          en: 'Combo requires 2 matching, 3 matching, or 5 different cards',
+        },
+      };
     }
     const uniqueIds = new Set(cardIds);
     if (uniqueIds.size !== cardIds.length) {
@@ -691,6 +715,64 @@ export function applyRahtFeihaAction(
     if (cards.length !== cardIds.length) {
       return { state: rawState, events, error: { ar: 'بعض الكروت غير موجودة في يدك', en: 'Some cards not in hand' } };
     }
+
+    if (cardIds.length === 5) {
+      const distinctTypes = new Set(cards.map((c) => c.type));
+      if (distinctTypes.size !== 5) {
+        return {
+          state: rawState,
+          events,
+          error: { ar: 'يجب أن تكون الكروت الخمسة من أنواع مختلفة تماماً', en: 'All 5 cards must be different types' },
+        };
+      }
+      const discardTarget = state.discardPile.find(
+        (c) => c.id === targetDiscardCardId && c.type !== 'raht_feiha'
+      );
+      if (!discardTarget) {
+        return {
+          state: rawState,
+          events,
+          error: { ar: 'اختر ورقة صالحة من الورق المرمي في الأرض', en: 'Select a valid card from the discard pile' },
+        };
+      }
+
+      player.hand = player.hand.filter((c) => !uniqueIds.has(c.id));
+      state.discardPile.push(...cards);
+
+      const pending: PendingNopeAction = {
+        kind: 'combo_five',
+        actorId: player.id,
+        targetDiscardCardId: discardTarget.id,
+        cardIds,
+        nopeCount: 0,
+        nopeHistory: [],
+        passedPlayerIds: [player.id],
+        expiresAt: Date.now() + state.rules.nopeWindowSeconds * 1000,
+      };
+
+      if (state.rules.enableNope) {
+        state.phase = 'nope_window';
+        state.pendingNope = pending;
+        pushLog(
+          state,
+          'play',
+          {
+            ar: `♻️ ${player.name} لعب 5 كروت مختلفة لأخذ كرت من الأرض!`,
+            en: `♻️ ${player.name} played 5 different cards to take a card from the discard pile!`,
+          },
+          player.id
+        );
+        events.push({
+          type: 'deal',
+          actorId: player.id,
+          message: { ar: '5 كروت مختلفة', en: '5-card combo' },
+        });
+      } else {
+        executePendingAction(state, pending, events);
+      }
+      return { state, events };
+    }
+
     const firstType = cards[0].type;
     if (!cards.every((c) => c.type === firstType)) {
       return { state: rawState, events, error: { ar: 'يجب أن تكون جميع الكروت متطابقة', en: 'All combo cards must match' } };

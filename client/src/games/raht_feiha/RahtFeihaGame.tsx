@@ -76,7 +76,7 @@ export const RahtFeihaGame: React.FC<RahtFeihaGameProps> = ({
 
   // Target selection modal state (for Favor or Combos)
   const [pendingTargetPrompt, setPendingTargetPrompt] = useState<{
-    kind: 'favor' | 'combo_pair' | 'combo_triple';
+    kind: 'favor' | 'combo_pair' | 'combo_triple' | 'combo_five';
     cardIds: string[];
   } | null>(null);
   const [requestedType, setRequestedType] = useState<RahtFeihaCardType>('bisht');
@@ -139,13 +139,24 @@ export const RahtFeihaGame: React.FC<RahtFeihaGameProps> = ({
       .filter(Boolean) as RahtFeihaCard[];
   }, [selectedCardIds, viewer?.hand]);
 
+  const recyclableDiscard = useMemo(
+    () => state.discardPile.filter((c) => c.type !== 'raht_feiha'),
+    [state.discardPile]
+  );
+
   const canPlaySelectedCombo = useMemo(() => {
     if (!state.rules.enableCombos || !isMyTurn || state.phase !== 'playing') return false;
-    if (selectedCards.length !== 2 && selectedCards.length !== 3) return false;
-    const first = selectedCards[0].type;
-    if (first === 'raht_feiha') return false;
-    return selectedCards.every((c) => c.type === first);
-  }, [selectedCards, state.rules.enableCombos, isMyTurn, state.phase]);
+    if (selectedCards.length === 2 || selectedCards.length === 3) {
+      const first = selectedCards[0].type;
+      if (first === 'raht_feiha') return false;
+      return selectedCards.every((c) => c.type === first);
+    }
+    if (selectedCards.length === 5) {
+      const distinct = new Set(selectedCards.map((c) => c.type));
+      return distinct.size === 5 && recyclableDiscard.length > 0;
+    }
+    return false;
+  }, [selectedCards, state.rules.enableCombos, isMyTurn, state.phase, recyclableDiscard.length]);
 
   const canPlaySingleSelected = useMemo(() => {
     if (!isMyTurn || state.phase !== 'playing' || selectedCards.length !== 1) return false;
@@ -161,7 +172,7 @@ export const RahtFeihaGame: React.FC<RahtFeihaGameProps> = ({
   const toggleCardSelection = (cardId: string) => {
     setSelectedCardIds((prev) => {
       if (prev.includes(cardId)) return prev.filter((id) => id !== cardId);
-      if (prev.length >= 3) return [cardId];
+      if (prev.length >= 5) return [cardId];
       return [...prev, cardId];
     });
   };
@@ -180,7 +191,12 @@ export const RahtFeihaGame: React.FC<RahtFeihaGameProps> = ({
 
     if (canPlaySelectedCombo) {
       setPendingTargetPrompt({
-        kind: selectedCards.length === 2 ? 'combo_pair' : 'combo_triple',
+        kind:
+          selectedCards.length === 5
+            ? 'combo_five'
+            : selectedCards.length === 2
+            ? 'combo_pair'
+            : 'combo_triple',
         cardIds: selectedCards.map((c) => c.id),
       });
     }
@@ -566,9 +582,17 @@ export const RahtFeihaGame: React.FC<RahtFeihaGameProps> = ({
                     <Sparkles size={15} />
                     <span>
                       {canPlaySelectedCombo
-                        ? lang === 'ar'
-                          ? `العب طقم (${selectedCards.length} كروت)`
-                          : `Play ${selectedCards.length}-Card Combo`
+                        ? selectedCards.length === 5
+                          ? lang === 'ar'
+                            ? 'خذ ورقة من الأرض (5 مختلفة)'
+                            : 'Take from Discard (5 Different)'
+                          : selectedCards.length === 2
+                          ? lang === 'ar'
+                            ? 'سرقة عشوائية (طقم 2)'
+                            : 'Random Steal (Pair)'
+                          : lang === 'ar'
+                          ? 'اطلب كرتاً محدداً (طقم 3)'
+                          : 'Name a Card (Triple)'
                         : lang === 'ar'
                         ? `العب ${loc(RAHT_FEIHA_CARD_META[selectedCards[0].type].title)}`
                         : `Play ${loc(RAHT_FEIHA_CARD_META[selectedCards[0].type].title)}`}
@@ -820,12 +844,16 @@ export const RahtFeihaGame: React.FC<RahtFeihaGameProps> = ({
         </div>
       )}
 
-      {/* Modal: Pick Target Player for Favor / Combo */}
+      {/* Modal: Pick Target Player or Discard Card for Favor / Combo */}
       {pendingTargetPrompt && (
         <div className="modal-backdrop" role="dialog" aria-modal="true">
-          <div className="surface modal-card" style={{ maxWidth: 440 }}>
+          <div className="surface modal-card" style={{ maxWidth: pendingTargetPrompt.kind === 'combo_five' ? 560 : 440, maxHeight: '82vh', overflowY: 'auto' }}>
             <h3 style={{ marginBottom: 10 }}>
-              {pendingTargetPrompt.kind === 'favor'
+              {pendingTargetPrompt.kind === 'combo_five'
+                ? lang === 'ar'
+                  ? 'اختر ورقة من الورق المرمي في الأرض'
+                  : 'Choose a card from the discard pile'
+                : pendingTargetPrompt.kind === 'favor'
                 ? lang === 'ar'
                   ? 'اختر لاعباً لتطلب منه كرتاً'
                   : 'Choose a player for Favor'
@@ -834,62 +862,85 @@ export const RahtFeihaGame: React.FC<RahtFeihaGameProps> = ({
                 : 'Choose target player'}
             </h3>
 
-            {pendingTargetPrompt.kind === 'combo_triple' && (
-              <div style={{ marginBottom: 12 }}>
-                <label style={{ display: 'block', fontSize: '0.84rem', marginBottom: 4 }}>
-                  {lang === 'ar' ? 'اسم الكرت المطلوب (طقم 3 كروت):' : 'Name card to steal (3-card combo):'}
-                </label>
-                <select
-                  className="select"
-                  value={requestedType}
-                  onChange={(e) => setRequestedType(e.target.value as RahtFeihaCardType)}
-                >
-                  {REQUESTABLE_CARD_TYPES.map((ct) => (
-                    <option key={ct} value={ct}>
-                      {loc(RAHT_FEIHA_CARD_META[ct].title)}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            )}
-
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 12 }}>
-              {aliveOpponents.map((opp) => (
-                <button
-                  key={opp.id}
-                  type="button"
-                  className="btn btn-secondary"
-                  disabled={opp.handCount === 0}
-                  style={{ justifyContent: 'space-between' }}
-                  onClick={() => {
-                    if (pendingTargetPrompt.kind === 'favor') {
-                      onAction({
-                        type: 'play_card',
-                        cardId: pendingTargetPrompt.cardIds[0],
-                        targetPlayerId: opp.id,
-                      });
-                    } else {
+            {pendingTargetPrompt.kind === 'combo_five' ? (
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, justifyContent: 'center', marginBottom: 14 }}>
+                {recyclableDiscard.map((dc) => (
+                  <RahtFeihaCardView
+                    key={dc.id}
+                    card={dc}
+                    compact
+                    onClick={() => {
                       onAction({
                         type: 'play_combo',
                         cardIds: pendingTargetPrompt.cardIds,
-                        targetPlayerId: opp.id,
-                        requestedCardType:
-                          pendingTargetPrompt.kind === 'combo_triple' ? requestedType : undefined,
+                        targetDiscardCardId: dc.id,
                       });
-                    }
-                    setPendingTargetPrompt(null);
-                    setSelectedCardIds([]);
-                  }}
-                >
-                  <span>
-                    {opp.avatar} {opp.name}
-                  </span>
-                  <span className="game-tag">
-                    {opp.handCount} {lang === 'ar' ? 'كرت' : 'cards'}
-                  </span>
-                </button>
-              ))}
-            </div>
+                      setPendingTargetPrompt(null);
+                      setSelectedCardIds([]);
+                    }}
+                  />
+                ))}
+              </div>
+            ) : (
+              <>
+                {pendingTargetPrompt.kind === 'combo_triple' && (
+                  <div style={{ marginBottom: 12 }}>
+                    <label style={{ display: 'block', fontSize: '0.84rem', marginBottom: 4 }}>
+                      {lang === 'ar' ? 'اسم الكرت المطلوب (طقم 3 كروت):' : 'Name card to steal (3-card combo):'}
+                    </label>
+                    <select
+                      className="select"
+                      value={requestedType}
+                      onChange={(e) => setRequestedType(e.target.value as RahtFeihaCardType)}
+                    >
+                      {REQUESTABLE_CARD_TYPES.map((ct) => (
+                        <option key={ct} value={ct}>
+                          {loc(RAHT_FEIHA_CARD_META[ct].title)}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                )}
+
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 12 }}>
+                  {aliveOpponents.map((opp) => (
+                    <button
+                      key={opp.id}
+                      type="button"
+                      className="btn btn-secondary"
+                      disabled={opp.handCount === 0}
+                      style={{ justifyContent: 'space-between' }}
+                      onClick={() => {
+                        if (pendingTargetPrompt.kind === 'favor') {
+                          onAction({
+                            type: 'play_card',
+                            cardId: pendingTargetPrompt.cardIds[0],
+                            targetPlayerId: opp.id,
+                          });
+                        } else {
+                          onAction({
+                            type: 'play_combo',
+                            cardIds: pendingTargetPrompt.cardIds,
+                            targetPlayerId: opp.id,
+                            requestedCardType:
+                              pendingTargetPrompt.kind === 'combo_triple' ? requestedType : undefined,
+                          });
+                        }
+                        setPendingTargetPrompt(null);
+                        setSelectedCardIds([]);
+                      }}
+                    >
+                      <span>
+                        {opp.avatar} {opp.name}
+                      </span>
+                      <span className="game-tag">
+                        {opp.handCount} {lang === 'ar' ? 'كرت' : 'cards'}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </>
+            )}
 
             <button type="button" className="btn btn-ghost" onClick={() => setPendingTargetPrompt(null)}>
               {t.cancel}

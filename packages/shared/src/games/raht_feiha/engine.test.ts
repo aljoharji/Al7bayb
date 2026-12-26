@@ -210,6 +210,39 @@ describe('Raht Feiha Game Engine', () => {
     expect(state.players[1].hand).toHaveLength(1);
   });
 
+  it('supports 5-different-cards combo to recover a card from discard pile', () => {
+    let state = createInitialRahtFeihaState({
+      modeId: '2p_ffa',
+      rules: { ...DEFAULT_RAHT_FEIHA_RULES, enableNope: false, enableCombos: true },
+      players: PLAYERS_4.slice(0, 2),
+      seed: 44,
+    });
+
+    state.players[0].hand = [
+      { id: 'f1', type: 'char_shai' },
+      { id: 'f2', type: 'char_dallah' },
+      { id: 'f3', type: 'char_shemagh' },
+      { id: 'f4', type: 'char_kabsa' },
+      { id: 'f5', type: 'char_camel' },
+    ];
+    state.discardPile = [
+      { id: 'd_bisht', type: 'bisht' },
+      { id: 'd_skip', type: 'skip' },
+    ];
+
+    const res = applyRahtFeihaAction(state, 'p1', {
+      type: 'play_combo',
+      cardIds: ['f1', 'f2', 'f3', 'f4', 'f5'],
+      targetDiscardCardId: 'd_bisht',
+    });
+
+    expect(res.error).toBeUndefined();
+    expect(res.state.players[0].hand).toHaveLength(1);
+    expect(res.state.players[0].hand[0].id).toBe('d_bisht');
+    expect(res.state.discardPile.some((c) => c.id === 'd_bisht')).toBe(false);
+    expect(res.state.discardPile).toHaveLength(6); // d_skip + 5 discarded combo cards
+  });
+
   it('auto-draws and auto-defuses on turn timeout', () => {
     const state = createInitialRahtFeihaState({
       modeId: '2p_ffa',
