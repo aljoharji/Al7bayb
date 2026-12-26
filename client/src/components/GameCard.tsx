@@ -132,6 +132,16 @@ function renderGameIcon(iconKey: GameCardMeta['iconKey']) {
           <ellipse cx="17.5" cy="17.5" rx="2.5" ry="3.2" fill="#3B82F6" stroke="currentColor" strokeWidth="1.2" />
         </svg>
       );
+    case 'shape-hunt':
+      return (
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <rect x="2.5" y="2.5" width="19" height="19" rx="3" stroke="currentColor" strokeWidth="1.6" />
+          <circle cx="7.5" cy="7.5" r="2.6" fill="#EF4444" />
+          <polygon points="16.5,4.8 19.3,10.2 13.7,10.2" fill="#2563EB" />
+          <polygon points="7.5,13.5 8.6,15.7 11,16 9.2,17.7 9.6,20.1 7.5,18.9 5.4,20.1 5.8,17.7 4,16 6.4,15.7" fill="#EAB308" />
+          <polygon points="16.5,13.5 19.5,16.5 16.5,19.5 13.5,16.5" fill="#16A34A" />
+        </svg>
+      );
   }
 }
 
