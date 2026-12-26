@@ -1,5 +1,5 @@
 import React from 'react';
-import { Globe, Smartphone, Spade, Layers, Dices, Eye, Compass, Flame } from 'lucide-react';
+import { Globe, Smartphone, Spade, Layers, Dices, Eye, Compass, Flame, Crown } from 'lucide-react';
 import type { GameCardMeta } from '@al7bayb/shared';
 import { useI18n } from '../i18n';
 
@@ -12,6 +12,8 @@ interface GameCardProps {
 
 function renderGameIcon(iconKey: GameCardMeta['iconKey']) {
   switch (iconKey) {
+    case 'coup':
+      return <Crown size={24} />;
     case 'jackaroo':
       return <Compass size={24} />;
     case 'raht_feiha':
@@ -214,15 +216,17 @@ export const GameCard: React.FC<GameCardProps> = ({
             <Globe size={16} />
             <span>{t.createOnlineRoom}</span>
           </button>
-          <button
-            id={`start-local-${game.id}`}
-            type="button"
-            className="btn btn-secondary"
-            onClick={() => onStartLocal(game.id)}
-          >
-            <Smartphone size={16} />
-            <span>{t.playLocalDevice}</span>
-          </button>
+          {!game.onlineOnly && (
+            <button
+              id={`start-local-${game.id}`}
+              type="button"
+              className="btn btn-secondary"
+              onClick={() => onStartLocal(game.id)}
+            >
+              <Smartphone size={16} />
+              <span>{t.playLocalDevice}</span>
+            </button>
+          )}
         </div>
       )}
     </article>

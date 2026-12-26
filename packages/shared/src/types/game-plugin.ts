@@ -44,6 +44,7 @@ export interface RulePreset {
 export interface GameCardMeta {
   id: string;
   status: GameStatus;
+  onlineOnly?: boolean;
   title: LocalizedText;
   subtitle: LocalizedText;
   description: LocalizedText;
@@ -51,7 +52,7 @@ export interface GameCardMeta {
   maxPlayers: number;
   estimatedMinutes: string;
   accentToken: string; // subtle muted accent key
-  iconKey: 'jackaroo' | 'lines-and-boxes' | 'baloot' | 'uno' | 'ludo' | 'spyfall' | 'raht_feiha' | 'knight-chase' | 'quoridor' | 'paper-soccer' | 'black-hole' | 'fastest-tap' | 'number-race' | 'beach-towels' | 'double-bingo' | 'guess-who' | 'pengoloo' | 'shape-hunt' | 'al-talmeeh' | 'cockroach-poker';
+  iconKey: 'jackaroo' | 'lines-and-boxes' | 'baloot' | 'uno' | 'ludo' | 'spyfall' | 'raht_feiha' | 'knight-chase' | 'quoridor' | 'paper-soccer' | 'black-hole' | 'fastest-tap' | 'number-race' | 'beach-towels' | 'double-bingo' | 'guess-who' | 'pengoloo' | 'shape-hunt' | 'al-talmeeh' | 'cockroach-poker' | 'coup';
   tags: LocalizedText[];
 }
 
@@ -83,7 +84,7 @@ export interface GamePlugin<TState = unknown, TAction = unknown, TRules = Record
   };
   sanitizeStateForPlayer(state: TState, viewerPlayerId: string | null): unknown;
   getCurrentTurnPlayerId(state: TState): string | null;
-  getTurnTimerSeconds(rules: TRules): number;
+  getTurnTimerSeconds(rules: TRules, state?: TState): number;
   onTurnTimeout?(state: TState): { state: TState; events: GameEngineEvent[] };
   getMatchSummary(state: TState): GameMatchSummary | null;
 }

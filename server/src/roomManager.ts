@@ -624,7 +624,7 @@ export class RoomManager {
     const plugin = getGamePlugin(room.gameId);
     if (!plugin || !plugin.onTurnTimeout) return;
 
-    const seconds = plugin.getTurnTimerSeconds(room.rules);
+    const seconds = plugin.getTurnTimerSeconds(room.rules, room.gameState);
     if (!seconds || seconds <= 0) return;
 
     room.turnDeadline = Date.now() + seconds * 1000;
@@ -640,7 +640,7 @@ export class RoomManager {
   public requestUndo(code: string, playerId: string): { ok: boolean; error?: LocalizedText } {
     const room = this.rooms.get(code.toUpperCase());
     if (!room || room.status !== 'playing') return { ok: false };
-    if (room.gameId === 'uno' || room.rules.allowUndo === false) {
+    if (room.gameId === 'uno' || room.gameId === 'coup' || room.rules.allowUndo === false) {
       return { ok: false, error: { ar: 'التراجع غير مفعّل في هذه اللعبة', en: 'Undo is disabled for this game' } };
     }
     if (room.undoStack.length === 0) {

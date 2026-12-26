@@ -17,6 +17,7 @@ import { ShapeHuntGame } from './shape-hunt/ShapeHuntGame';
 import { AlTalmeehGame } from './al-talmeeh/AlTalmeehGame';
 import { SpyfallGame } from './spyfall/SpyfallGame';
 import { CockroachPokerGame } from './cockroach-poker/CockroachPokerGame';
+import { CoupGame } from './coup/CoupGame';
 
 /**
  * Frontend Modular Game Registry.
@@ -42,6 +43,7 @@ export const GAME_COMPONENTS: Record<string, React.ComponentType<any>> = {
   'al-talmeeh': AlTalmeehGame,
   spyfall: SpyfallGame,
   'cockroach-poker': CockroachPokerGame,
+  coup: CoupGame,
 };
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any

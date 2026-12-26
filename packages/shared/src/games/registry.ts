@@ -17,6 +17,7 @@ import { ShapeHuntPlugin } from './shape-hunt/index.js';
 import { AlTalmeehPlugin } from './al-talmeeh/index.js';
 import { SpyfallPlugin } from './spyfall/index.js';
 import { CockroachPokerPlugin } from './cockroach-poker/index.js';
+import { CoupPlugin } from './coup/index.js';
 
 /**
  * Playable Game Plugins Registry.
@@ -42,6 +43,7 @@ export const PLAYABLE_GAMES: Record<string, GamePlugin<any, any, any>> = {
   'al-talmeeh': AlTalmeehPlugin,
   spyfall: SpyfallPlugin,
   'cockroach-poker': CockroachPokerPlugin,
+  coup: CoupPlugin,
 };
 
 /**
