@@ -183,4 +183,102 @@ export const GAME_QUICK_GUIDES: Record<string, LocalizedText[]> = {
       en: 'First player to correctly guess their target’s character wins!',
     },
   ],
+  pengoloo: [
+    {
+      ar: 'ارمِ نردي الألوان ثم اكشف بطريقين للبحث عن البيض المطابق تحتهما.',
+      en: 'Roll the two colored dice, then peek under two penguins to match the egg colors.',
+    },
+    {
+      ar: 'كل تطابق صحيح يضيف البطريق إلى لوحك الجليدي ويمنحك دوراً إضافياً.',
+      en: 'Each match adds the penguin to your iceberg and grants an extra turn.',
+    },
+    {
+      ar: 'تذكّر أماكن البيض جيداً لتجمع 6 بطاريق أو تسرقها من خصومك وتفوز!',
+      en: 'Remember egg spots well to collect 6 penguins (or steal from rivals) to win!',
+    },
+  ],
+  'shape-hunt': [
+    {
+      ar: 'تُرمى النردات الثلاثية لتحديد الشكل واللون والرقم المطلوب معاً.',
+      en: 'Three dice roll together to define the target shape, color, and number.',
+    },
+    {
+      ar: 'سابق الجميع واضغط على المربع المطابق على الشبكة بأسرع وقت.',
+      en: 'Race everyone else to tap the matching tile on the board first.',
+    },
+    {
+      ar: 'كل إجابة صحيحة تحرّك بيدقك وتمنحك عملة ذهبية — الأسرع يفوز!',
+      en: 'Every correct find advances your pawn and awards a gold coin!',
+    },
+  ],
+  'al-talmeeh': [
+    {
+      ar: 'يرى المساعدون الكلمة السرية ويكتب كل واحد تلميحاً من كلمة واحدة فقط.',
+      en: 'Helpers see the secret word and each writes a single-word clue.',
+    },
+    {
+      ar: 'أي تلميحات متطابقة أو متشابهة تُحذف تلقائياً قبل أن يراها المخمّن!',
+      en: 'Duplicate or too-similar clues are removed before the guesser sees them!',
+    },
+    {
+      ar: 'اعملوا كفريق لتخمين أكبر عدد من الكلمات عبر الجولات.',
+      en: 'Work together as a team to guess as many words as possible!',
+    },
+  ],
+  spyfall: [
+    {
+      ar: 'الجميع يعرف الكلمة السرية إلا الجاسوس الذي يحاول إخفاء جهله بها.',
+      en: 'Everyone knows the secret word except the Imposter trying to blend in.',
+    },
+    {
+      ar: 'اسألوا بعضكم أسئلة ذكية دون كشف الكلمة بشكل مباشر.',
+      en: 'Ask clever questions without giving the secret word away directly.',
+    },
+    {
+      ar: 'صوّتوا لكشف الجاسوس قبل أن يخطف الفوز بتخمين الكلمة السرية!',
+      en: 'Vote to catch the Imposter before they guess the secret word and steal the win!',
+    },
+  ],
+  'cockroach-poker': [
+    {
+      ar: 'مرّر بطاقة مقلوبة لخصم وقل نوع الحشرة — سواء كنت صادقاً أو مخادعاً.',
+      en: 'Pass a face-down card to an opponent and declare a critter — truth or bluff.',
+    },
+    {
+      ar: 'المستلم إما يقول «صدق/كذب» أو ينظر للبطاقة ويمررها للاعب آخر.',
+      en: 'The receiver either calls Truth/Lie or peeks and passes the card to someone else.',
+    },
+    {
+      ar: 'من يخطئ في التخمين يأخذ البطاقة أمامه، واجمع 4 من نفس النوع فتخسر!',
+      en: 'Whoever guesses wrong keeps the card face-up — 4 of a kind loses!',
+    },
+  ],
+  coup: [
+    {
+      ar: 'لكل لاعب شخصيتان سريتان؛ يمكنك تنفيذ قدرة أي شخصية حتى لو لا تملكها.',
+      en: 'Each player holds 2 hidden characters; you may claim any role’s action, bluff or not.',
+    },
+    {
+      ar: 'إذا تحداك خصمك وكُشف خداعك تخسر بطاقة، وإذا كنت صادقاً يخسر هو!',
+      en: 'If challenged and caught bluffing you lose a card; if honest, the challenger loses one!',
+    },
+    {
+      ar: 'اجمع العملات للانقلاب (Coup) وابقَ آخر لاعب يملك بطاقة نفوذ على الطاولة.',
+      en: 'Save coins for a Coup and be the last player with influence remaining!',
+    },
+  ],
+  'insan-hayawan': [
+    {
+      ar: 'في كل جولة يظهر حرف عربي عشوائي وفئات (إنسان، حيوان، نبات، جماد، بلاد...).',
+      en: 'Each round draws a random Arabic letter with categories to fill in.',
+    },
+    {
+      ar: 'أسرع بكتابة إجابات تبدأ بالحرف المطلوب واضغط «ستوب» لإنهاء الجولة!',
+      en: 'Race to fill valid answers starting with that letter and hit Stop!',
+    },
+    {
+      ar: 'الإجابات الفريدة تمنح نقاطاً أعلى، وصاحب أكبر مجموع بعد الجولات يفوز!',
+      en: 'Unique answers earn more points — highest total score wins!',
+    },
+  ],
 };
