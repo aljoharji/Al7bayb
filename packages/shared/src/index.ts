@@ -18,4 +18,5 @@ export * from './games/guess-who/index.js';
 export * from './games/pengoloo/index.js';
 export * from './games/shape-hunt/index.js';
 export * from './games/al-talmeeh/index.js';
+export * from './games/spyfall/index.js';
 export { canPlayUnoCard, canJumpInCard, getCardPoints, getCardLabel } from './games/uno/engine.js';

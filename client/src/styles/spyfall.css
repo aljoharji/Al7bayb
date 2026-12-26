@@ -1,0 +1,284 @@
+.spyfall-shell {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 12px 14px 32px;
+}
+
+.spyfall-hud {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: var(--surface-card, rgba(255, 255, 255, 0.06));
+  border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.12));
+}
+
+.spyfall-stats {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.spyfall-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-size: 0.85rem;
+  font-weight: 700;
+  background: var(--surface-elevated, rgba(255, 255, 255, 0.08));
+  border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.12));
+}
+
+.spyfall-pill--timer {
+  color: #d97706;
+  border-color: rgba(217, 119, 6, 0.4);
+  font-variant-numeric: tabular-nums;
+}
+
+.spyfall-pill--timer.is-urgent {
+  color: #ef4444;
+  border-color: rgba(239, 68, 68, 0.55);
+  animation: spyfall-pulse 1s infinite;
+}
+
+@keyframes spyfall-pulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.04); }
+}
+
+.spyfall-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.spyfall-stage {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 20px;
+  border-radius: 18px;
+  background: var(--surface-card, rgba(255, 255, 255, 0.05));
+  border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.12));
+}
+
+.spyfall-center-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 14px;
+  padding: 24px 18px;
+  border-radius: 18px;
+  background: var(--surface-elevated, rgba(255, 255, 255, 0.06));
+  border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.14));
+}
+
+.spyfall-role-card {
+  width: 100%;
+  max-width: 460px;
+  padding: 24px 20px;
+  border-radius: 18px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  border: 2px solid var(--border-subtle, rgba(255, 255, 255, 0.16));
+  background: var(--surface-elevated, rgba(255, 255, 255, 0.07));
+}
+
+.spyfall-role-card.is-imposter {
+  border-color: rgba(239, 68, 68, 0.55);
+  background: linear-gradient(145deg, rgba(239, 68, 68, 0.14), rgba(217, 119, 6, 0.08));
+}
+
+.spyfall-role-card.is-civilian {
+  border-color: rgba(22, 163, 74, 0.55);
+  background: linear-gradient(145deg, rgba(22, 163, 74, 0.14), rgba(14, 165, 233, 0.06));
+}
+
+.spyfall-secret-word {
+  font-size: clamp(1.6rem, 4vw, 2.2rem);
+  font-weight: 800;
+  letter-spacing: 0.01em;
+}
+
+.spyfall-timer-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 18px;
+  border-radius: 16px;
+  background: var(--surface-elevated, rgba(255, 255, 255, 0.05));
+  border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.12));
+}
+
+.spyfall-timer-digits {
+  font-size: clamp(2.4rem, 6vw, 3.4rem);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.spyfall-timer-digits.is-urgent {
+  color: #ef4444;
+}
+
+.spyfall-progress-track {
+  width: 100%;
+  max-width: 420px;
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(128, 128, 128, 0.2);
+  overflow: hidden;
+}
+
+.spyfall-progress-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #16a34a, #d97706);
+  transition: width 0.25s linear;
+}
+
+.spyfall-progress-fill.is-urgent {
+  background: #ef4444;
+}
+
+.spyfall-turn-box {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: rgba(217, 119, 6, 0.09);
+  border: 1px solid rgba(217, 119, 6, 0.3);
+}
+
+.spyfall-players-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(155px, 1fr));
+  gap: 10px;
+}
+
+.spyfall-suspect-btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.16));
+  background: var(--surface-elevated, rgba(255, 255, 255, 0.06));
+  color: inherit;
+  cursor: pointer;
+  font-weight: 700;
+  transition: transform 0.12s ease, border-color 0.15s ease, background 0.15s ease;
+}
+
+.spyfall-suspect-btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+  border-color: #d97706;
+  background: rgba(217, 119, 6, 0.12);
+}
+
+.spyfall-suspect-btn.is-selected {
+  border-color: #ef4444;
+  background: rgba(239, 68, 68, 0.16);
+}
+
+.spyfall-suspect-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.spyfall-choices-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 10px;
+  width: 100%;
+}
+
+.spyfall-choice-btn {
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.16));
+  background: var(--surface-elevated, rgba(255, 255, 255, 0.07));
+  color: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.12s ease, border-color 0.15s ease, background 0.15s ease;
+}
+
+.spyfall-choice-btn:hover {
+  transform: translateY(-1px);
+  border-color: #d97706;
+  background: rgba(217, 119, 6, 0.14);
+}
+
+.spyfall-banner {
+  padding: 12px 14px;
+  border-radius: 12px;
+  font-weight: 600;
+  font-size: 0.92rem;
+}
+
+.spyfall-banner--warn {
+  background: rgba(217, 119, 6, 0.14);
+  border: 1px solid rgba(217, 119, 6, 0.4);
+}
+
+.spyfall-banner--win {
+  background: rgba(22, 163, 74, 0.14);
+  border: 1px solid rgba(22, 163, 74, 0.4);
+}
+
+.spyfall-banner--imposter {
+  background: rgba(239, 68, 68, 0.14);
+  border: 1px solid rgba(239, 68, 68, 0.4);
+}
+
+.spyfall-dialog {
+  max-width: 540px;
+  width: calc(100% - 24px);
+  border-radius: 18px;
+  padding: 20px;
+  border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.18));
+  background: var(--surface-card, #1e1e1e);
+  color: inherit;
+}
+
+.spyfall-dialog:modal {
+  overscroll-behavior: contain;
+}
+
+.spyfall-dialog::backdrop {
+  background: rgba(0, 0, 0, 0.55);
+  backdrop-filter: blur(3px);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+.spyfall-custom-list-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.14));
+  background: var(--surface-elevated, rgba(255, 255, 255, 0.05));
+}

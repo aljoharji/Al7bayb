@@ -15,6 +15,7 @@ import { GuessWhoPlugin } from './guess-who/index.js';
 import { PengolooPlugin } from './pengoloo/index.js';
 import { ShapeHuntPlugin } from './shape-hunt/index.js';
 import { AlTalmeehPlugin } from './al-talmeeh/index.js';
+import { SpyfallPlugin } from './spyfall/index.js';
 
 /**
  * Playable Game Plugins Registry.
@@ -38,6 +39,7 @@ export const PLAYABLE_GAMES: Record<string, GamePlugin<any, any, any>> = {
   pengoloo: PengolooPlugin,
   'shape-hunt': ShapeHuntPlugin,
   'al-talmeeh': AlTalmeehPlugin,
+  spyfall: SpyfallPlugin,
 };
 
 /**
@@ -80,25 +82,6 @@ export const COMING_SOON_GAMES: GameCardMeta[] = [
     tags: [
       { ar: '2 – 4 لاعبين', en: '2–4 Players' },
       { ar: 'كلاسيكية', en: 'Classic' },
-    ],
-  },
-  {
-    id: 'spyfall',
-    status: 'coming_soon',
-    title: { ar: 'برا السالفة', en: 'Out of the Loop' },
-    subtitle: { ar: 'أسئلة وضحك واكتشف مين برا السالفة', en: 'Social deduction, questions & laughs' },
-    description: {
-      ar: 'الكل يعرف الكلمة السرية إلا واحد... اسألوا بعض واكشفوه قبل يصيد السالفة!',
-      en: 'Everyone knows the secret word except one player — ask sharp questions and spot them!',
-    },
-    minPlayers: 3,
-    maxPlayers: 10,
-    estimatedMinutes: '10–15',
-    accentToken: 'clay',
-    iconKey: 'spyfall',
-    tags: [
-      { ar: '3 – 10 لاعبين', en: '3–10 Players' },
-      { ar: 'اجتماعية', en: 'Social' },
     ],
   },
 ];
