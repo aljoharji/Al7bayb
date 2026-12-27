@@ -1,4 +1,4 @@
-import Peer, { type DataConnection } from 'peerjs';
+import mqtt, { type MqttClient } from 'mqtt';
 import {
   RoomManager,
   type GameEngineEvent,
@@ -9,51 +9,120 @@ import {
 type Listener = (...args: any[]) => void;
 type AckFn = (res: any) => void;
 
-interface WireEmitMessage {
-  type: 'emit';
+interface ClientToHostMsg {
+  type: 'emit' | 'disconnect';
+  fromClientId: string;
   reqId?: string;
-  event: string;
+  event?: string;
   payload?: any;
 }
 
-interface WireAckMessage {
-  type: 'ack';
-  reqId: string;
-  res: any;
+interface HostToClientMsg {
+  type: 'ack' | 'event';
+  reqId?: string;
+  res?: any;
+  event?: string;
+  payload?: any;
 }
 
-interface WireEventMessage {
-  type: 'event';
-  event: string;
-  payload: any;
-}
-
-type WireMessage = WireEmitMessage | WireAckMessage | WireEventMessage;
-
-const ICE_SERVERS = [
-  { urls: 'stun:stun.l.google.com:19302' },
-  { urls: 'stun:stun1.l.google.com:19302' },
-  { urls: 'stun:stun.cloudflare.com:3478' },
+const BROKERS = [
+  'wss://broker.emqx.io:8084/mqtt',
+  'wss://broker.hivemq.com:8884/mqtt',
 ];
 
-const PEER_PREFIX = 'al7bayb-';
+const TOPIC_PREFIX = 'al7bayb/v1';
+
+function makeClientId(): string {
+  return `c_${Math.random().toString(36).slice(2, 10)}_${Date.now().toString(36)}`;
+}
+
+async function connectMqttWithFallback(willTopic?: string, willPayload?: string): Promise<MqttClient> {
+  let lastError: unknown;
+  for (const url of BROKERS) {
+    try {
+      const client = await new Promise<MqttClient>((resolve, reject) => {
+        let settled = false;
+        const c = mqtt.connect(url, {
+          connectTimeout: 6000,
+          reconnectPeriod: 1500,
+          keepalive: 25,
+          clean: true,
+          ...(willTopic && willPayload
+            ? {
+                will: {
+                  topic: willTopic,
+                  payload: willPayload,
+                  qos: 0,
+                  retain: false,
+                },
+              }
+            : {}),
+        });
+
+        const timer = setTimeout(() => {
+          if (!settled) {
+            settled = true;
+            c.end(true);
+            reject(new Error(`Timeout connecting to ${url}`));
+          }
+        }, 6500);
+
+        c.once('connect', () => {
+          if (!settled) {
+            settled = true;
+            clearTimeout(timer);
+            resolve(c);
+          }
+        });
+
+        c.once('error', (err) => {
+          if (!settled) {
+            settled = true;
+            clearTimeout(timer);
+            c.end(true);
+            reject(err);
+          }
+        });
+      });
+      return client;
+    } catch (err) {
+      lastError = err;
+    }
+  }
+  throw lastError ?? new Error('All MQTT brokers failed');
+}
 
 export class P2PSocket {
   private listeners = new Map<string, Set<Listener>>();
+  private clientId = makeClientId();
 
   // Host state
-  private hostPeer: Peer | null = null;
+  private hostClient: MqttClient | null = null;
   private hostRoomManager: RoomManager | null = null;
   private hostRoomCode: string | null = null;
   private hostPlayerId: string | null = null;
-  private guestConns = new Map<string, DataConnection>();
-  private connSeq = 0;
+  private guestPlayerByClientId = new Map<string, string>();
 
   // Guest state
-  private guestPeer: Peer | null = null;
-  private guestConn: DataConnection | null = null;
+  private guestClient: MqttClient | null = null;
+  private guestRoomCode: string | null = null;
   private pendingAcks = new Map<string, AckFn>();
   private reqSeq = 0;
+
+  constructor() {
+    if (typeof document !== 'undefined') {
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') {
+          if (this.hostClient && !this.hostClient.connected) {
+            this.hostClient.reconnect();
+          }
+          if (this.guestClient && !this.guestClient.connected) {
+            this.guestClient.reconnect();
+          }
+        }
+      });
+    }
+  }
 
   public on(event: string, listener: Listener): this {
     let set = this.listeners.get(event);
@@ -77,7 +146,7 @@ export class P2PSocket {
       try {
         fn(...args);
       } catch (err) {
-        console.error(`[P2P] listener error for ${event}:`, err);
+        console.error(`[Online] listener error for ${event}:`, err);
       }
     }
   }
@@ -94,12 +163,12 @@ export class P2PSocket {
     }
 
     if (event === 'room:create') {
-      this.handleHostCreate(payload, ack);
+      void this.handleHostCreate(payload, ack);
       return this;
     }
 
     if (event === 'room:join') {
-      this.handleJoin(payload, ack);
+      void this.handleJoin(payload, ack);
       return this;
     }
 
@@ -108,13 +177,12 @@ export class P2PSocket {
       return this;
     }
 
-    // If we are the host, execute locally on RoomManager
+    // Host local execution
     if (this.hostRoomManager && this.hostRoomCode && this.hostPlayerId) {
       const res = this.executeRoomAction(
         this.hostRoomManager,
         this.hostRoomCode,
         this.hostPlayerId,
-        'host',
         event,
         payload
       );
@@ -122,20 +190,30 @@ export class P2PSocket {
       return this;
     }
 
-    // Otherwise we are a guest: forward over DataConnection
-    if (this.guestConn && this.guestConn.open) {
+    // Guest execution over MQTT
+    if (this.guestClient && this.guestRoomCode) {
       const reqId = ack ? `req_${++this.reqSeq}` : undefined;
       if (reqId && ack) {
         this.pendingAcks.set(reqId, ack);
       }
-      const msg: WireEmitMessage = { type: 'emit', reqId, event, payload };
-      this.guestConn.send(msg);
+      const msg: ClientToHostMsg = {
+        type: 'emit',
+        fromClientId: this.clientId,
+        reqId,
+        event,
+        payload,
+      };
+      this.guestClient.publish(
+        `${TOPIC_PREFIX}/${this.guestRoomCode}/to-host`,
+        JSON.stringify(msg),
+        { qos: 1 }
+      );
     } else if (ack) {
       ack({
         ok: false,
         error: {
-          ar: 'انقطع الاتصال بالمضيف.',
-          en: 'Disconnected from room host.',
+          ar: 'انقطع الاتصال بالغرفة.',
+          en: 'Disconnected from room.',
         },
       });
     }
@@ -143,7 +221,7 @@ export class P2PSocket {
     return this;
   }
 
-  private handleHostCreate(
+  private async handleHostCreate(
     payload: {
       playerId: string;
       name: string;
@@ -153,7 +231,7 @@ export class P2PSocket {
       rules?: Record<string, unknown>;
     },
     ack?: AckFn
-  ): void {
+  ): Promise<void> {
     this.cleanupAll();
 
     const manager = new RoomManager({
@@ -164,27 +242,48 @@ export class P2PSocket {
           if (!snapshot) continue;
           if (socketId === 'host') {
             this.dispatchLocal('room:state', snapshot);
-          } else {
-            const conn = this.guestConns.get(socketId);
-            if (conn && conn.open) {
-              const msg: WireEventMessage = { type: 'event', event: 'room:state', payload: snapshot };
-              conn.send(msg);
-            }
+          } else if (this.hostClient) {
+            const out: HostToClientMsg = {
+              type: 'event',
+              event: 'room:state',
+              payload: snapshot,
+            };
+            this.hostClient.publish(
+              `${TOPIC_PREFIX}/${roomCode}/to-client/${socketId}`,
+              JSON.stringify(out),
+              { qos: 1 }
+            );
           }
         }
       },
-      onGameEvents: (_roomCode, events: GameEngineEvent[]) => {
+      onGameEvents: (roomCode, events: GameEngineEvent[]) => {
         this.dispatchLocal('game:events', events);
-        const msg: WireEventMessage = { type: 'event', event: 'game:events', payload: events };
-        for (const conn of this.guestConns.values()) {
-          if (conn.open) conn.send(msg);
+        if (this.hostClient) {
+          const out: HostToClientMsg = {
+            type: 'event',
+            event: 'game:events',
+            payload: events,
+          };
+          this.hostClient.publish(
+            `${TOPIC_PREFIX}/${roomCode}/broadcast`,
+            JSON.stringify(out),
+            { qos: 0 }
+          );
         }
       },
-      onReaction: (_roomCode, reaction: QuickReaction) => {
+      onReaction: (roomCode, reaction: QuickReaction) => {
         this.dispatchLocal('room:reaction', reaction);
-        const msg: WireEventMessage = { type: 'event', event: 'room:reaction', payload: reaction };
-        for (const conn of this.guestConns.values()) {
-          if (conn.open) conn.send(msg);
+        if (this.hostClient) {
+          const out: HostToClientMsg = {
+            type: 'event',
+            event: 'room:reaction',
+            payload: reaction,
+          };
+          this.hostClient.publish(
+            `${TOPIC_PREFIX}/${roomCode}/broadcast`,
+            JSON.stringify(out),
+            { qos: 0 }
+          );
         }
       },
     });
@@ -209,43 +308,38 @@ export class P2PSocket {
     this.hostRoomCode = code;
     this.hostPlayerId = payload.playerId;
 
-    let settled = false;
-    const peer = new Peer(`${PEER_PREFIX}${code}`, {
-      config: { iceServers: ICE_SERVERS },
-    });
-    this.hostPeer = peer;
-
-    const timeout = setTimeout(() => {
-      if (!settled) {
-        settled = true;
-        this.cleanupAll();
-        ack?.({
-          ok: false,
-          error: {
-            ar: 'انتهت مهلة إنشاء الغرفة. تأكد من اتصال الإنترنت.',
-            en: 'Timed out creating room. Check your internet connection.',
-          },
-        });
+    try {
+      const client = await connectMqttWithFallback();
+      // Check if user left while connecting
+      if (this.hostRoomCode !== code) {
+        client.end(true);
+        return;
       }
-    }, 12000);
+      this.hostClient = client;
 
-    peer.on('open', () => {
-      if (settled) return;
-      settled = true;
-      clearTimeout(timeout);
-      const snap = manager.getSnapshotForPlayer(code, payload.playerId);
-      if (snap) this.dispatchLocal('room:state', snap);
-      ack?.({ ok: true, code });
-    });
+      const toHostTopic = `${TOPIC_PREFIX}/${code}/to-host`;
+      await new Promise<void>((resolve, reject) => {
+        client.subscribe(toHostTopic, { qos: 1 }, (err) => {
+          if (err) reject(err);
+          else resolve();
+        });
+      });
 
-    peer.on('connection', (conn) => {
-      const connId = `p2p_${++this.connSeq}`;
-      let boundPlayerId: string | null = null;
-      this.guestConns.set(connId, conn);
+      client.on('message', (_topic, raw) => {
+        let msg: ClientToHostMsg;
+        try {
+          msg = JSON.parse(raw.toString()) as ClientToHostMsg;
+        } catch {
+          return;
+        }
+        if (!msg || !msg.fromClientId) return;
 
-      conn.on('data', (raw) => {
-        const msg = raw as WireMessage;
-        if (!msg || msg.type !== 'emit') return;
+        if (msg.type === 'disconnect') {
+          manager.handleDisconnect(msg.fromClientId);
+          return;
+        }
+
+        if (msg.type !== 'emit' || !msg.event) return;
 
         if (msg.event === 'room:join') {
           const joinPayload = msg.payload as {
@@ -256,71 +350,83 @@ export class P2PSocket {
           };
           const res = manager.joinRoom({
             code: joinPayload.code.trim().toUpperCase(),
-            socketId: connId,
+            socketId: msg.fromClientId,
             playerId: joinPayload.playerId,
             name: joinPayload.name,
             avatar: joinPayload.avatar,
           });
           if (res.ok) {
-            boundPlayerId = joinPayload.playerId;
+            this.guestPlayerByClientId.set(msg.fromClientId, joinPayload.playerId);
             const snap = manager.getSnapshotForPlayer(code, joinPayload.playerId);
-            if (snap && conn.open) {
-              conn.send({ type: 'event', event: 'room:state', payload: snap } satisfies WireEventMessage);
+            if (snap) {
+              client.publish(
+                `${TOPIC_PREFIX}/${code}/to-client/${msg.fromClientId}`,
+                JSON.stringify({
+                  type: 'event',
+                  event: 'room:state',
+                  payload: snap,
+                } satisfies HostToClientMsg),
+                { qos: 1 }
+              );
             }
           }
-          if (msg.reqId && conn.open) {
-            conn.send({ type: 'ack', reqId: msg.reqId, res } satisfies WireAckMessage);
+          if (msg.reqId) {
+            client.publish(
+              `${TOPIC_PREFIX}/${code}/to-client/${msg.fromClientId}`,
+              JSON.stringify({
+                type: 'ack',
+                reqId: msg.reqId,
+                res,
+              } satisfies HostToClientMsg),
+              { qos: 1 }
+            );
           }
           return;
         }
 
+        const boundPlayerId = this.guestPlayerByClientId.get(msg.fromClientId);
         if (!boundPlayerId) return;
 
         if (msg.event === 'room:leave') {
-          manager.leaveRoom(code, boundPlayerId, connId);
-          this.guestConns.delete(connId);
-          conn.close();
+          manager.leaveRoom(code, boundPlayerId, msg.fromClientId);
+          this.guestPlayerByClientId.delete(msg.fromClientId);
           return;
         }
 
-        const res = this.executeRoomAction(manager, code, boundPlayerId, connId, msg.event, msg.payload);
-        if (msg.reqId && conn.open) {
-          conn.send({ type: 'ack', reqId: msg.reqId, res } satisfies WireAckMessage);
+        const res = this.executeRoomAction(manager, code, boundPlayerId, msg.event, msg.payload);
+        if (msg.reqId) {
+          client.publish(
+            `${TOPIC_PREFIX}/${code}/to-client/${msg.fromClientId}`,
+            JSON.stringify({
+              type: 'ack',
+              reqId: msg.reqId,
+              res,
+            } satisfies HostToClientMsg),
+            { qos: 1 }
+          );
         }
       });
 
-      conn.on('close', () => {
-        this.guestConns.delete(connId);
-        manager.handleDisconnect(connId);
+      const snap = manager.getSnapshotForPlayer(code, payload.playerId);
+      if (snap) this.dispatchLocal('room:state', snap);
+      ack?.({ ok: true, code });
+    } catch (err) {
+      console.error('[Online Host Error]', err);
+      this.cleanupAll();
+      ack?.({
+        ok: false,
+        error: {
+          ar: 'تعذّر الاتصال بخادم الغرف. تأكد من اتصال الإنترنت وحاول مرة أخرى.',
+          en: 'Could not connect to room relay. Check your internet and try again.',
+        },
       });
-
-      conn.on('error', () => {
-        this.guestConns.delete(connId);
-        manager.handleDisconnect(connId);
-      });
-    });
-
-    peer.on('error', (err) => {
-      console.error('[P2P Host Error]', err);
-      if (!settled) {
-        settled = true;
-        clearTimeout(timeout);
-        this.cleanupAll();
-        ack?.({
-          ok: false,
-          error: {
-            ar: 'تعذّر فتح الغرفة أونلاين. حاول مرة أخرى.',
-            en: 'Could not open online room. Please try again.',
-          },
-        });
-      }
-    });
+    }
   }
 
-  private handleJoin(
+  private async handleJoin(
     payload: { code: string; playerId: string; name: string; avatar: string },
     ack?: AckFn
-  ): void {
+  ): Promise<void> {
     const code = payload.code.trim().toUpperCase();
     if (!code) {
       ack?.({
@@ -348,56 +454,42 @@ export class P2PSocket {
     }
 
     this.cleanupAll();
+    this.guestRoomCode = code;
 
-    let settled = false;
-    const peer = new Peer({
-      config: { iceServers: ICE_SERVERS },
-    });
-    this.guestPeer = peer;
+    try {
+      const toHostTopic = `${TOPIC_PREFIX}/${code}/to-host`;
+      const willPayload = JSON.stringify({
+        type: 'disconnect',
+        fromClientId: this.clientId,
+      } satisfies ClientToHostMsg);
 
-    const fail = (ar: string, en: string) => {
-      if (settled) return;
-      settled = true;
-      clearTimeout(timeout);
-      this.cleanupAll();
-      ack?.({ ok: false, error: { ar, en } });
-    };
+      const client = await connectMqttWithFallback(toHostTopic, willPayload);
+      if (this.guestRoomCode !== code) {
+        client.end(true);
+        return;
+      }
+      this.guestClient = client;
 
-    const timeout = setTimeout(() => {
-      fail(
-        'تعذّر الوصول للمضيف. تأكد من الرمز وأن المضيف ما زال في الغرفة.',
-        'Could not reach room host. Check the code and make sure the host is still in the room.'
-      );
-    }, 12000);
+      const myTopic = `${TOPIC_PREFIX}/${code}/to-client/${this.clientId}`;
+      const broadcastTopic = `${TOPIC_PREFIX}/${code}/broadcast`;
 
-    peer.on('open', () => {
-      const conn = peer.connect(`${PEER_PREFIX}${code}`, { reliable: true });
-      this.guestConn = conn;
-
-      conn.on('open', () => {
-        const reqId = `req_${++this.reqSeq}`;
-        this.pendingAcks.set(reqId, (res) => {
-          if (!settled) {
-            settled = true;
-            clearTimeout(timeout);
-          }
-          if (!res?.ok) {
-            this.cleanupAll();
-          }
-          ack?.(res);
+      await new Promise<void>((resolve, reject) => {
+        client.subscribe([myTopic, broadcastTopic], { qos: 1 }, (err) => {
+          if (err) reject(err);
+          else resolve();
         });
-        conn.send({
-          type: 'emit',
-          reqId,
-          event: 'room:join',
-          payload: { ...payload, code },
-        } satisfies WireEmitMessage);
       });
 
-      conn.on('data', (raw) => {
-        const msg = raw as WireMessage;
+      client.on('message', (_topic, raw) => {
+        let msg: HostToClientMsg;
+        try {
+          msg = JSON.parse(raw.toString()) as HostToClientMsg;
+        } catch {
+          return;
+        }
         if (!msg) return;
-        if (msg.type === 'ack') {
+
+        if (msg.type === 'ack' && msg.reqId) {
           const cb = this.pendingAcks.get(msg.reqId);
           if (cb) {
             this.pendingAcks.delete(msg.reqId);
@@ -405,43 +497,75 @@ export class P2PSocket {
           }
           return;
         }
-        if (msg.type === 'event') {
+
+        if (msg.type === 'event' && msg.event) {
           this.dispatchLocal(msg.event, msg.payload);
         }
       });
 
-      conn.on('close', () => {
-        for (const cb of this.pendingAcks.values()) {
-          cb({
+      // Send room:join with timeout
+      const reqId = `req_${++this.reqSeq}`;
+      let settled = false;
+      const timeout = setTimeout(() => {
+        if (!settled) {
+          settled = true;
+          this.pendingAcks.delete(reqId);
+          this.cleanupAll();
+          ack?.({
             ok: false,
-            error: { ar: 'انقطع الاتصال بالمضيف.', en: 'Disconnected from host.' },
+            error: {
+              ar: 'الغرفة غير موجودة أو أن المضيف غير متصل حالياً.',
+              en: 'Room not found or the host is currently offline.',
+            },
           });
         }
-        this.pendingAcks.clear();
+      }, 9000);
+
+      this.pendingAcks.set(reqId, (res) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timeout);
+        if (!res?.ok) {
+          this.cleanupAll();
+        }
+        ack?.(res);
       });
 
-      conn.on('error', () => {
-        fail('تعذّر الاتصال بغرفة المضيف.', 'Failed to connect to host room.');
+      client.publish(
+        toHostTopic,
+        JSON.stringify({
+          type: 'emit',
+          fromClientId: this.clientId,
+          reqId,
+          event: 'room:join',
+          payload: { ...payload, code },
+        } satisfies ClientToHostMsg),
+        { qos: 1 }
+      );
+    } catch (err) {
+      console.error('[Online Guest Error]', err);
+      this.cleanupAll();
+      ack?.({
+        ok: false,
+        error: {
+          ar: 'تعذّر الاتصال بخادم الغرف. تأكد من اتصال الإنترنت.',
+          en: 'Could not connect to room relay. Check your internet connection.',
+        },
       });
-    });
-
-    peer.on('error', (err: any) => {
-      console.error('[P2P Guest Error]', err);
-      if (err?.type === 'peer-unavailable') {
-        fail(
-          'الغرفة غير موجودة أو أن المضيف أغلقها.',
-          'Room not found or the host closed it.'
-        );
-      } else {
-        fail('تعذّر الاتصال بشبكة الغرف.', 'Could not connect to P2P network.');
-      }
-    });
+    }
   }
 
   private handleLeave(): void {
-    if (this.guestConn && this.guestConn.open) {
+    if (this.guestClient && this.guestRoomCode) {
       try {
-        this.guestConn.send({ type: 'emit', event: 'room:leave' } satisfies WireEmitMessage);
+        this.guestClient.publish(
+          `${TOPIC_PREFIX}/${this.guestRoomCode}/to-host`,
+          JSON.stringify({
+            type: 'emit',
+            fromClientId: this.clientId,
+            event: 'room:leave',
+          } satisfies ClientToHostMsg)
+        );
       } catch {
         // ignore
       }
@@ -450,42 +574,28 @@ export class P2PSocket {
   }
 
   private cleanupAll(): void {
-    for (const conn of this.guestConns.values()) {
+    this.guestPlayerByClientId.clear();
+    if (this.hostClient) {
       try {
-        conn.close();
+        this.hostClient.end(true);
       } catch {
         // ignore
       }
-    }
-    this.guestConns.clear();
-    if (this.hostPeer) {
-      try {
-        this.hostPeer.destroy();
-      } catch {
-        // ignore
-      }
-      this.hostPeer = null;
+      this.hostClient = null;
     }
     this.hostRoomManager = null;
     this.hostRoomCode = null;
     this.hostPlayerId = null;
 
-    if (this.guestConn) {
+    if (this.guestClient) {
       try {
-        this.guestConn.close();
+        this.guestClient.end(true);
       } catch {
         // ignore
       }
-      this.guestConn = null;
+      this.guestClient = null;
     }
-    if (this.guestPeer) {
-      try {
-        this.guestPeer.destroy();
-      } catch {
-        // ignore
-      }
-      this.guestPeer = null;
-    }
+    this.guestRoomCode = null;
     this.pendingAcks.clear();
   }
 
@@ -493,7 +603,6 @@ export class P2PSocket {
     manager: RoomManager,
     code: string,
     playerId: string,
-    _socketId: string,
     event: string,
     payload: any
   ): any {
