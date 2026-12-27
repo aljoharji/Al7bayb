@@ -1,7 +1,10 @@
 import type { Language } from '@al7bayb/shared';
 
 export function buildRoomInviteUrl(code: string): string {
-  return `${window.location.origin}/?room=${encodeURIComponent(code)}`;
+  const base = new URL('./', window.location.href);
+  base.search = `?room=${encodeURIComponent(code)}`;
+  base.hash = '';
+  return base.toString();
 }
 
 export function buildShortRoomMessage(code: string, url: string, lang: Language): string {

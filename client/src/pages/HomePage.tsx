@@ -91,7 +91,15 @@ export const HomePage: React.FC<HomePageProps> = ({
   const [favoriteGames, setFavoriteGames] = useState<string[]>(() => loadFavoriteGames());
   const [openGuideGameId, setOpenGuideGameId] = useState<string | null>(null);
 
-  const siteUrl = typeof window !== 'undefined' ? window.location.origin : '';
+  const siteUrl =
+    typeof window !== 'undefined'
+      ? (() => {
+          const u = new URL('./', window.location.href);
+          u.search = '';
+          u.hash = '';
+          return u.toString();
+        })()
+      : '';
   const siteWhatsAppUrl = buildWhatsAppUrl(siteUrl);
 
   const handleToggleGuide = (gameId: string) => {
