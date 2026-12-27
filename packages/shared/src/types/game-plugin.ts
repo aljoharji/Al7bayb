@@ -52,7 +52,7 @@ export interface GameCardMeta {
   maxPlayers: number;
   estimatedMinutes: string;
   accentToken: string; // subtle muted accent key
-  iconKey: 'jackaroo' | 'lines-and-boxes' | 'baloot' | 'uno' | 'ludo' | 'spyfall' | 'raht_feiha' | 'knight-chase' | 'quoridor' | 'paper-soccer' | 'black-hole' | 'fastest-tap' | 'number-race' | 'beach-towels' | 'double-bingo' | 'guess-who' | 'pengoloo' | 'shape-hunt' | 'al-talmeeh' | 'cockroach-poker' | 'coup' | 'insan-hayawan' | 'set';
+  iconKey: 'jackaroo' | 'lines-and-boxes' | 'baloot' | 'uno' | 'ludo' | 'spyfall' | 'raht_feiha' | 'knight-chase' | 'quoridor' | 'paper-soccer' | 'black-hole' | 'fastest-tap' | 'number-race' | 'beach-towels' | 'double-bingo' | 'guess-who' | 'pengoloo' | 'shape-hunt' | 'al-talmeeh' | 'cockroach-poker' | 'coup' | 'insan-hayawan' | 'set' | 'speed-cups';
   tags: LocalizedText[];
 }
 

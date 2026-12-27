@@ -54,6 +54,7 @@ const GAME_CATEGORIES: Record<string, GameCategory[]> = {
   spyfall: ['party', 'words'],
   'cockroach-poker': ['party', 'cards'],
   coup: ['party', 'cards'],
+  'speed-cups': ['speed', 'family'],
   baloot: ['cards'],
   ludo: ['board', 'family'],
   set: ['cards', 'speed', 'family'],

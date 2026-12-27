@@ -295,4 +295,18 @@ export const GAME_QUICK_GUIDES: Record<string, LocalizedText[]> = {
       en: 'If no SET exists on the board, tap "Add 3 Cards" to deal 3 more from the deck.',
     },
   ],
+  'speed-cups': [
+    {
+      ar: 'لكل لاعب 5 أكواب ملونة (أحمر، أزرق، أصفر، أخضر، أسود) وتُكشف بطاقة نمط في المنتصف.',
+      en: 'Each player has 5 colored cups (Red, Blue, Yellow, Green, Black) and a pattern card appears in the center.',
+    },
+    {
+      ar: 'رتّب أكوابك بالسحب والإفلات أو بالضغط السريع لتطابق النمط (أفقي، عمودي، أو تجميع مرسوم).',
+      en: 'Arrange your cups via drag & drop or rapid tap to match the pattern (row, tower, or illustrated cluster).',
+    },
+    {
+      ar: 'اضغط الجرس أولاً بترتيب صحيح لتفوز بالبطاقة (+1 نقطة)، واحذر من الخطأ!',
+      en: 'Slam the bell first with the right order to win the card (+1 pt) — wrong bells carry a penalty!',
+    },
+  ],
 };

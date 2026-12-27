@@ -20,6 +20,7 @@ import { CockroachPokerGame } from './cockroach-poker/CockroachPokerGame';
 import { CoupGame } from './coup/CoupGame';
 import { InsanHayawanGame } from './insan-hayawan/InsanHayawanGame';
 import { SetGame } from './set/SetGame';
+import { SpeedCupsGame } from './speed-cups/SpeedCupsGame';
 
 /**
  * Frontend Modular Game Registry.
@@ -48,6 +49,7 @@ export const GAME_COMPONENTS: Record<string, React.ComponentType<any>> = {
   coup: CoupGame,
   'insan-hayawan': InsanHayawanGame,
   set: SetGame,
+  'speed-cups': SpeedCupsGame,
 };
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
