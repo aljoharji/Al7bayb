@@ -281,4 +281,18 @@ export const GAME_QUICK_GUIDES: Record<string, LocalizedText[]> = {
       en: 'Unique answers earn more points — highest total score wins!',
     },
   ],
+  set: [
+    {
+      ar: 'ابحث عن 3 بطاقات بحيث تكون كل خاصية (الشكل، اللون، العدد، التظليل) متطابقة تماماً أو مختلفة تماماً.',
+      en: 'Find 3 cards where each feature (shape, color, count, shading) is all-same or all-different.',
+    },
+    {
+      ar: 'يتنافس الجميع في نفس اللحظة: السِت الصحيح يمنح +1 نقطة، والخاطئ يخصم نقطة ويجمدك مؤقتاً.',
+      en: 'Everyone races simultaneously: valid SET gives +1 pt; invalid costs -1 pt and briefly freezes you.',
+    },
+    {
+      ar: 'إذا لم يوجد أي سِت على الطاولة، اضغط «أضف 3 بطاقات» لإضافة بطاقات جديدة من الرزمة.',
+      en: 'If no SET exists on the board, tap "Add 3 Cards" to deal 3 more from the deck.',
+    },
+  ],
 };

@@ -56,6 +56,7 @@ const GAME_CATEGORIES: Record<string, GameCategory[]> = {
   coup: ['party', 'cards'],
   baloot: ['cards'],
   ludo: ['board', 'family'],
+  set: ['cards', 'speed', 'family'],
 };
 
 const CATEGORY_ORDER: GameCategory[] = ['cards', 'board', 'party', 'words', 'speed', 'family'];

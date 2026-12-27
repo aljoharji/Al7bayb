@@ -19,6 +19,7 @@ import { SpyfallPlugin } from './spyfall/index.js';
 import { CockroachPokerPlugin } from './cockroach-poker/index.js';
 import { CoupPlugin } from './coup/index.js';
 import { InsanHayawanPlugin } from './insan-hayawan/index.js';
+import { SetPlugin } from './set/index.js';
 
 /**
  * Playable Game Plugins Registry.
@@ -46,6 +47,7 @@ export const PLAYABLE_GAMES: Record<string, GamePlugin<any, any, any>> = {
   'cockroach-poker': CockroachPokerPlugin,
   coup: CoupPlugin,
   'insan-hayawan': InsanHayawanPlugin,
+  set: SetPlugin,
 };
 
 /**
