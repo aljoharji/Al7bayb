@@ -74,7 +74,7 @@ export const CoupRulesDialog: React.FC<CoupRulesDialogProps> = ({ open, onClose 
           return (
             <div key={role} className="coup-ref-card">
               <img
-                src={`/assets/coup/${role}.png`}
+                src={`${import.meta.env.BASE_URL}assets/coup/${role}.png`}
                 alt={ROLE_LABELS[role][lang]}
                 className="coup-ref-thumb"
               />

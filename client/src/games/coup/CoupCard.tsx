@@ -98,7 +98,7 @@ export const CoupCardView: React.FC<CoupCardViewProps> = ({
       title={`${label} — ${COUP_ROLE_META[role].action[lang]}`}
     >
       <img
-        src={`/assets/coup/${role}.png`}
+        src={`${import.meta.env.BASE_URL}assets/coup/${role}.png`}
         alt={label}
         className="coup-card-img"
         loading="lazy"
