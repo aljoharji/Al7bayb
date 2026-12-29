@@ -10,6 +10,7 @@ const OPEN_BOARD_OR_SELF_MANAGED_LOCAL_GAMES = new Set([
   'pengoloo',
   'spyfall',
   'family-feud',
+  'kalimat-al-sir',
 ]);
 
 /**

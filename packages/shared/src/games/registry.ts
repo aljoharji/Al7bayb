@@ -22,6 +22,7 @@ import { InsanHayawanPlugin } from './insan-hayawan/index.js';
 import { SetPlugin } from './set/index.js';
 import { SpeedCupsPlugin } from './speed-cups/index.js';
 import { FamilyFeudPlugin } from './family-feud/index.js';
+import { KalimatAlSirPlugin } from './kalimat-al-sir/index.js';
 
 /**
  * Playable Game Plugins Registry.
@@ -52,6 +53,7 @@ export const PLAYABLE_GAMES: Record<string, GamePlugin<any, any, any>> = {
   set: SetPlugin,
   'speed-cups': SpeedCupsPlugin,
   'family-feud': FamilyFeudPlugin,
+  'kalimat-al-sir': KalimatAlSirPlugin,
 };
 
 /**

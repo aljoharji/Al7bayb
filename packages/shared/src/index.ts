@@ -25,5 +25,6 @@ export * from './games/insan-hayawan/index.js';
 export * from './games/set/index.js';
 export * from './games/speed-cups/index.js';
 export * from './games/family-feud/index.js';
+export * from './games/kalimat-al-sir/index.js';
 export { canPlayUnoCard, canJumpInCard, getCardPoints, getCardLabel } from './games/uno/engine.js';
 export * from './roomManager.js';

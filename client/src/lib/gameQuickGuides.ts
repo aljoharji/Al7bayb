@@ -1,6 +1,20 @@
 import type { LocalizedText } from '@al7bayb/shared';
 
 export const GAME_QUICK_GUIDES: Record<string, LocalizedText[]> = {
+  'kalimat-al-sir': [
+    {
+      ar: 'فريقان (ملمّح + مخمّن): يرى الملمّحون الكلمة الفرعية فقط ويعطون تلميحاً من كلمة واحدة.',
+      en: '2 teams (Clue-Giver + Guesser): Clue-givers see the sub-word and give a 1-word hint.',
+    },
+    {
+      ar: 'تبدأ النقاط من 500 وتنقص 100 مع كل كلمة فرعية إضافية (500 ← 400 ← 300 ← 200 ← 100).',
+      en: 'Points start at 500 and drop by 100 per extra sub-word (500 down to 100).',
+    },
+    {
+      ar: 'اكشف الكلمة الأم الرابطة بين الكلمات الخمس، وأول فريق يحصد 3 جولات يفوز!',
+      en: 'Crack the Mother Word linking all 5 sub-words; first team to 3 rounds wins!',
+    },
+  ],
   jackaroo: [
     {
       ar: 'أخرج أحجارك من البيت باستخدام الـ A أو K وأدخلها جميعاً لمسار الفوز.',
