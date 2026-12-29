@@ -9,6 +9,7 @@ const OPEN_BOARD_OR_SELF_MANAGED_LOCAL_GAMES = new Set([
   'beach-towels',
   'pengoloo',
   'spyfall',
+  'family-feud',
 ]);
 
 /**

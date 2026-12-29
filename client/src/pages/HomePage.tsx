@@ -59,6 +59,7 @@ const GAME_CATEGORIES: Record<string, GameCategory[]> = {
   baloot: ['cards'],
   ludo: ['board', 'family'],
   set: ['cards', 'speed', 'family'],
+  'family-feud': ['family', 'party', 'words'],
 };
 
 const CATEGORY_ORDER: GameCategory[] = ['cards', 'board', 'party', 'words', 'speed', 'family'];

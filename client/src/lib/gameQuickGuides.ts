@@ -309,4 +309,18 @@ export const GAME_QUICK_GUIDES: Record<string, LocalizedText[]> = {
       en: 'Slam the bell first with the right order to win the card (+1 pt) — wrong bells carry a penalty!',
     },
   ],
+  'family-feud': [
+    {
+      ar: 'تبدأ كل جولة بمواجهة (Face-Off): أسرع من يضغط الجرس يجيب، والفريق الأعلى نقاطاً يختار اللعب أو التمرير.',
+      en: 'Each round starts with a Face-Off buzzer: highest answer wins control and chooses Play or Pass.',
+    },
+    {
+      ar: 'يكشف الفريق المسيطر الإجابات بالتناوب، وإذا وصل لـ 3 أخطاء (XXX) يحصل الخصم على فرصة سرقة النقاط!',
+      en: 'Controlling team guesses answers in turns; 3 strikes (XXX) gives the opposing team one Steal attempt!',
+    },
+    {
+      ar: 'تتضاعف النقاط في الجولات المتقدمة (2x ثم 3x)، ويمكنك اللعب بمقدم آلي أو مقدم بشري من الإعدادات.',
+      en: 'Points multiply in later rounds (2x, 3x), and you can play with Auto Host or Human Host in settings.',
+    },
+  ],
 };

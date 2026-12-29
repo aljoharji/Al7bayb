@@ -11,7 +11,7 @@ export interface GameModeOption {
   seatTeams: number[]; // maps seatIndex -> teamIndex (0..teamCount-1), or individual index for FFA
 }
 
-export type RuleFieldType = 'boolean' | 'select' | 'number';
+export type RuleFieldType = 'boolean' | 'select' | 'number' | 'text';
 
 export interface RuleSelectChoice {
   value: string | number;
@@ -52,7 +52,7 @@ export interface GameCardMeta {
   maxPlayers: number;
   estimatedMinutes: string;
   accentToken: string; // subtle muted accent key
-  iconKey: 'jackaroo' | 'lines-and-boxes' | 'baloot' | 'uno' | 'ludo' | 'spyfall' | 'raht_feiha' | 'knight-chase' | 'quoridor' | 'paper-soccer' | 'black-hole' | 'fastest-tap' | 'number-race' | 'beach-towels' | 'double-bingo' | 'guess-who' | 'pengoloo' | 'shape-hunt' | 'al-talmeeh' | 'cockroach-poker' | 'coup' | 'insan-hayawan' | 'set' | 'speed-cups';
+  iconKey: 'jackaroo' | 'lines-and-boxes' | 'baloot' | 'uno' | 'ludo' | 'spyfall' | 'raht_feiha' | 'knight-chase' | 'quoridor' | 'paper-soccer' | 'black-hole' | 'fastest-tap' | 'number-race' | 'beach-towels' | 'double-bingo' | 'guess-who' | 'pengoloo' | 'shape-hunt' | 'al-talmeeh' | 'cockroach-poker' | 'coup' | 'insan-hayawan' | 'set' | 'speed-cups' | 'family-feud';
   tags: LocalizedText[];
 }
 

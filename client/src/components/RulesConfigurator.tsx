@@ -191,6 +191,28 @@ export const RulesConfigurator: React.FC<RulesConfiguratorProps> = ({
               );
             }
 
+            if (field.type === 'text') {
+              const textVal = typeof val === 'string' ? val : String(field.defaultValue ?? '');
+              return (
+                <div key={field.key} className="rule-row">
+                  <div style={{ flex: 1 }}>
+                    <label htmlFor={`rule-text-${field.key}`} className="rule-label">{loc(field.label)}</label>
+                    <span className="rule-desc">{loc(field.description)}</span>
+                  </div>
+                  <input
+                    id={`rule-text-${field.key}`}
+                    type="text"
+                    className="input"
+                    style={{ width: 170 }}
+                    maxLength={24}
+                    disabled={disabled}
+                    value={textVal}
+                    onChange={(e) => onChangeRules({ ...rules, [field.key]: e.target.value })}
+                  />
+                </div>
+              );
+            }
+
             return null;
           })}
         </div>

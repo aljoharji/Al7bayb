@@ -21,6 +21,7 @@ import { CoupGame } from './coup/CoupGame';
 import { InsanHayawanGame } from './insan-hayawan/InsanHayawanGame';
 import { SetGame } from './set/SetGame';
 import { SpeedCupsGame } from './speed-cups/SpeedCupsGame';
+import { FamilyFeudGame } from './family-feud/FamilyFeudGame';
 
 /**
  * Frontend Modular Game Registry.
@@ -50,6 +51,7 @@ export const GAME_COMPONENTS: Record<string, React.ComponentType<any>> = {
   'insan-hayawan': InsanHayawanGame,
   set: SetGame,
   'speed-cups': SpeedCupsGame,
+  'family-feud': FamilyFeudGame,
 };
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
