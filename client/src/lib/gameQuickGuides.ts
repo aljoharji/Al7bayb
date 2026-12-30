@@ -1,6 +1,20 @@
 import type { LocalizedText } from '@al7bayb/shared';
 
 export const GAME_QUICK_GUIDES: Record<string, LocalizedText[]> = {
+  'thirty-seconds': [
+    {
+      ar: 'يُطرح سؤال تعديد (كم تقدر تعدّد بـ 30 ثانية؟) ويتزايد اللاعبون أو الفريقان شفهياً على أعلى رقم.',
+      en: 'A prompt appears ("How many can you name in 30s?") and players/teams bid out loud.',
+    },
+    {
+      ar: 'يختار قائد الغرفة "من المزاود" والعدد المطلوب ويضغط ابدأ التحدي لتنطلق الـ 30 ثانية!',
+      en: 'The host picks the highest bidder & target number, then starts the 30s countdown!',
+    },
+    {
+      ar: 'كل 10 إجابات = نقطة (1–19 = 1، 20–29 = 2، 30+ = 3). إذا نجح يكسب النقاط، وإذا فشل تذهب للخصم!',
+      en: 'Every 10 items = 1 pt (1–19 = 1, 20–29 = 2, 30+ = 3). Fail and the rival scores!',
+    },
+  ],
   'khammen-al-jawab': [
     {
       ar: '3 جولات حماسية: في كل جولة 10 إجابات مخفية و60 ثانية للسباق السريع.',

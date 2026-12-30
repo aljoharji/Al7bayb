@@ -12,6 +12,7 @@ const OPEN_BOARD_OR_SELF_MANAGED_LOCAL_GAMES = new Set([
   'family-feud',
   'kalimat-al-sir',
   'osloub-sah',
+  'thirty-seconds',
 ]);
 
 /**
