@@ -27,5 +27,6 @@ export * from './games/speed-cups/index.js';
 export * from './games/family-feud/index.js';
 export * from './games/kalimat-al-sir/index.js';
 export * from './games/osloub-sah/index.js';
+export * from './games/khammen-al-jawab/index.js';
 export { canPlayUnoCard, canJumpInCard, getCardPoints, getCardLabel } from './games/uno/engine.js';
 export * from './roomManager.js';

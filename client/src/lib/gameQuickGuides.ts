@@ -1,6 +1,20 @@
 import type { LocalizedText } from '@al7bayb/shared';
 
 export const GAME_QUICK_GUIDES: Record<string, LocalizedText[]> = {
+  'khammen-al-jawab': [
+    {
+      ar: '3 جولات حماسية: في كل جولة 10 إجابات مخفية و60 ثانية للسباق السريع.',
+      en: '3 fast rounds: each has 10 hidden answers and a 60-second speed race.',
+    },
+    {
+      ar: 'من يكتب الإجابة أولاً يكشف البطاقة بلونه! صاحب أكبر عدد إجابات يفوز بنقاط الجولة.',
+      en: 'First to type an answer claims the card in their color! Most cards wins the round.',
+    },
+    {
+      ar: 'النقاط تتضاعف: الجولة الأولى (1x) ← الثانية (2x) ← الثالثة الحاسمة (4x)!',
+      en: 'Multipliers escalate: Round 1 (1x) → Round 2 (2x) → Round 3 (4x)!',
+    },
+  ],
   'osloub-sah': [
     {
       ar: 'سؤال واحد في كل جولة، وإجابة صحيحة واحدة فقط والبقية إجابات مخادعة.',

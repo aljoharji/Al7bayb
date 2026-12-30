@@ -24,6 +24,7 @@ import { SpeedCupsPlugin } from './speed-cups/index.js';
 import { FamilyFeudPlugin } from './family-feud/index.js';
 import { KalimatAlSirPlugin } from './kalimat-al-sir/index.js';
 import { OsloubSahPlugin } from './osloub-sah/index.js';
+import { KhammenAlJawabPlugin } from './khammen-al-jawab/index.js';
 
 /**
  * Playable Game Plugins Registry.
@@ -56,6 +57,7 @@ export const PLAYABLE_GAMES: Record<string, GamePlugin<any, any, any>> = {
   'family-feud': FamilyFeudPlugin,
   'kalimat-al-sir': KalimatAlSirPlugin,
   'osloub-sah': OsloubSahPlugin,
+  'khammen-al-jawab': KhammenAlJawabPlugin,
 };
 
 /**
