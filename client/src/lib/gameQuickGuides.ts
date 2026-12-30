@@ -1,6 +1,20 @@
 import type { LocalizedText } from '@al7bayb/shared';
 
 export const GAME_QUICK_GUIDES: Record<string, LocalizedText[]> = {
+  'osloub-sah': [
+    {
+      ar: 'سؤال واحد في كل جولة، وإجابة صحيحة واحدة فقط والبقية إجابات مخادعة.',
+      en: 'One question per round: only one player gets the real truth, everyone else gets a clever bluff.',
+    },
+    {
+      ar: 'دافع عن إجابتك وأقنع الجميع أنها الحقيقة — حتى لو كنت تعلم أنها خاطئة!',
+      en: 'Pitch your answer and convince everyone it is true — even when you know it is a bluff!',
+    },
+    {
+      ar: 'اكسب +100 نقطة عن كل لاعب تخدعه أو تصوّت له بشكل صحيح، وصاحب الحقيقة يكسب عن كل مقتنع.',
+      en: 'Score +100 pts per fooled voter or correct vote; truth-teller scores per convinced player.',
+    },
+  ],
   'kalimat-al-sir': [
     {
       ar: 'فريقان (ملمّح + مخمّن): يرى الملمّحون الكلمة الفرعية فقط ويعطون تلميحاً من كلمة واحدة.',

@@ -61,6 +61,7 @@ const GAME_CATEGORIES: Record<string, GameCategory[]> = {
   set: ['cards', 'speed', 'family'],
   'family-feud': ['family', 'party', 'words'],
   'kalimat-al-sir': ['words', 'party', 'family'],
+  'osloub-sah': ['party', 'words', 'family'],
 };
 
 const CATEGORY_ORDER: GameCategory[] = ['cards', 'board', 'party', 'words', 'speed', 'family'];

@@ -23,6 +23,7 @@ import { SetGame } from './set/SetGame';
 import { SpeedCupsGame } from './speed-cups/SpeedCupsGame';
 import { FamilyFeudGame } from './family-feud/FamilyFeudGame';
 import { KalimatAlSirGame } from './kalimat-al-sir/KalimatAlSirGame';
+import { OsloubSahGame } from './osloub-sah/OsloubSahGame';
 
 /**
  * Frontend Modular Game Registry.
@@ -54,6 +55,7 @@ export const GAME_COMPONENTS: Record<string, React.ComponentType<any>> = {
   'speed-cups': SpeedCupsGame,
   'family-feud': FamilyFeudGame,
   'kalimat-al-sir': KalimatAlSirGame,
+  'osloub-sah': OsloubSahGame,
 };
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
