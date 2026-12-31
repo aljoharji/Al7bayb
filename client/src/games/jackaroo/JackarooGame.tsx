@@ -494,7 +494,14 @@ export const JackarooGame: React.FC<GameComponentProps> = ({
         {/* Board Shell + Floating Reactions & Action Banner */}
         <div className="board-shell">
           {visibleActionBanner && (
-            <div key={state.lastAction?.timestamp} className="board-action-banner">
+            <div
+              key={state.lastAction?.timestamp}
+              className={`board-action-banner ${
+                visibleActionBanner.includes('حرق') || visibleActionBanner.toLowerCase().includes('burn')
+                  ? 'burn'
+                  : ''
+              }`}
+            >
               {visibleActionBanner}
             </div>
           )}
@@ -612,7 +619,7 @@ export const JackarooGame: React.FC<GameComponentProps> = ({
 
         {/* Viewer Hand Dock */}
         {viewer && viewer.hand && (
-          <section className="surface hand-dock">
+          <section className={`surface hand-dock ${isMyTurn ? 'my-turn' : ''}`}>
             <div className="hand-header">
               <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                 <span

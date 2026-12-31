@@ -42,10 +42,6 @@ function cubicBezier(p0: Point2D, p1: Point2D, p2: Point2D, p3: Point2D, t: numb
   };
 }
 
-/**
- * Samples a cubic Bezier curve into `count` equidistant points (including start, excluding end).
- * Specifically, returns points for i = 0..count-1 where i=0 is p0 and i=count would be p3.
- */
 function sampleBezierEquidistant(
   p0: Point2D,
   p1: Point2D,
@@ -92,67 +88,64 @@ function sampleBezierEquidistant(
   return result;
 }
 
-interface PetalLayoutConfig {
+interface StraightPetalConfig {
   variant: BoardVariant;
   slotCount: number;
   rOuter: number;
   rControl: number;
-  rimSpanRatio: number; // fraction of sectorAngle used by outer rim 14..18..nextBase
+  holeAngleStep: number; // angular spacing along the straight rim segment in front of each player
   safeStep: number;
-  homeOffsetAngle: number;
   homeRadius: number;
   homeSpacing: number;
   labelRadius: number;
 }
 
 /**
- * Builds an authentic Jackaroo N-petal board (4, 5, or 6 players).
- * Each sector has 19 holes:
- *   0: Base (Green starting dot)
- *   1..14: Inward U-bend curving around the player's side toward the center and back out
- *   15..18: Outer rim arc leading clockwise to the next player's Base
- * Safe Zone (4 holes) branches straight inward from hole 17 (base - 2).
- * Home Nest (2x2 diamond of 4 holes) sits cleanly near each player's Base.
+ * Straight-aligned Jackaroo N-petal board (3, 4, 5, or 6 players).
+ * Every player's seat is centered at `seatAngle = PI/2 + s * (2*PI/N)`:
+ *   - Slot 0 sits straight at Bottom (6 o'clock)
+ *   - Their 2x2 Home Nest sits straight in front of their badge
+ *   - Their Safe Zone branches straight inward toward the center
+ *   - Their Green Base dot sits right beside their Safe Zone in front of them
+ *   - The U-bend (1..14) sweeps cleanly through the quadrant between players
  */
-function buildPetalGeometry(cfg: PetalLayoutConfig): BoardGeometry {
+function buildStraightPetalGeometry(cfg: StraightPetalConfig): BoardGeometry {
   const cx = 500;
   const cy = 500;
   const sideLength = 19;
   const trackLength = cfg.slotCount * sideLength;
   const sectorAngle = (2 * Math.PI) / cfg.slotCount;
-  const uSpan = sectorAngle * (1 - cfg.rimSpanRatio);
-  const rimSpan = sectorAngle * cfg.rimSpanRatio;
-
-  // Center sector 0's U-bend at the bottom (angle = PI/2)
-  // So Base 0 sits to the right of bottom-center, and U-bend sweeps clockwise across bottom-center
-  const uCenter0 = Math.PI / 2;
-  const base0Angle = uCenter0 - uSpan / 2;
+  const step = cfg.holeAngleStep;
 
   const trackPoints: Point2D[] = [];
   const baseIndices: number[] = [];
 
   for (let s = 0; s < cfg.slotCount; s++) {
     baseIndices.push(s * sideLength);
-    const aStart = base0Angle + s * sectorAngle;
-    const aEndU = aStart + uSpan;
-    const aNextBase = aStart + sectorAngle;
+    const seatAngle = Math.PI / 2 + s * sectorAngle;
+    const nextSeatAngle = seatAngle + sectorAngle;
 
-    const pBase = polar(cx, cy, cfg.rOuter, aStart);
-    const pHole14 = polar(cx, cy, cfg.rOuter, aEndU);
+    // Base sits 1 hole clockwise of seatAngle; hole 18 is at seatAngle; hole 17 (safeEntrance) is 1 hole before seatAngle
+    const aBase = seatAngle + step;
+    const aHole14 = nextSeatAngle - 4 * step;
+    const uSpan = aHole14 - aBase;
 
-    // Control points pull the curve smoothly inward toward center to form the classic Jackaroo U-petal
-    const c1 = polar(cx, cy, cfg.rControl, aStart + uSpan * 0.22);
-    const c2 = polar(cx, cy, cfg.rControl, aStart + uSpan * 0.78);
+    const pBase = polar(cx, cy, cfg.rOuter, aBase);
+    const pHole14 = polar(cx, cy, cfg.rOuter, aHole14);
 
-    // 14 intervals along the U-bend -> produces Base (0) + holes 1..13 (14 points total)
+    // Control points pull inward in the quadrant between player s and player s+1
+    const c1 = polar(cx, cy, cfg.rControl, aBase + uSpan * 0.2);
+    const c2 = polar(cx, cy, cfg.rControl, aBase + uSpan * 0.8);
+
+    // 14 intervals along the U-bend -> Base (0) + holes 1..13 (14 points)
     const uPoints = sampleBezierEquidistant(pBase, c1, c2, pHole14, 14);
     for (const pt of uPoints) {
       trackPoints.push(pt);
     }
 
-    // Remaining 5 holes (14, 15, 16, 17, 18) along the outer rim arc up to (but excluding) next Base
+    // Holes 14, 15, 16, 17, 18 straight in front of next player (s+1)
     for (let j = 0; j < 5; j++) {
-      const a = aEndU + (j / 5) * rimSpan;
+      const a = aHole14 + j * step;
       trackPoints.push(polar(cx, cy, cfg.rOuter, a));
     }
   }
@@ -163,12 +156,14 @@ function buildPetalGeometry(cfg: PetalLayoutConfig): BoardGeometry {
   const labelAnchors: Point2D[] = [];
 
   for (let s = 0; s < cfg.slotCount; s++) {
+    const seatAngle = Math.PI / 2 + s * sectorAngle;
     const entrancePt = trackPoints[safeEntranceIndices[s]];
-    // Inward unit vector from safeEntrance toward center (500, 500)
-    const inDx = cx - entrancePt.x;
-    const inDy = cy - entrancePt.y;
-    const inLen = Math.hypot(inDx, inDy);
-    const nIn: Point2D = { x: inDx / inLen, y: inDy / inLen };
+
+    // Safe Zone goes straight inward parallel to the player's axis (toward center)
+    const nIn: Point2D = {
+      x: -Math.cos(seatAngle),
+      y: -Math.sin(seatAngle),
+    };
 
     const lane: Point2D[] = [];
     for (let k = 1; k <= 4; k++) {
@@ -179,31 +174,27 @@ function buildPetalGeometry(cfg: PetalLayoutConfig): BoardGeometry {
     }
     safePoints.push(lane);
 
-    // Home nest (2x2 rotated diamond) tucked cleanly beside Base along the player's outer area
-    const aBase = base0Angle + s * sectorAngle;
-    const homeAngle = aBase + cfg.homeOffsetAngle;
-    const homeCenter = polar(cx, cy, cfg.homeRadius, homeAngle);
-
-    // Align 2x2 diamond with radial direction
-    const cosA = Math.cos(homeAngle);
-    const sinA = Math.sin(homeAngle);
+    // 2x2 Home Nest sits straight in front of the player (centered on seatAngle, outside track)
+    const homeCenter = polar(cx, cy, cfg.homeRadius, seatAngle);
+    const rot = seatAngle - Math.PI / 2;
+    const cosR = Math.cos(rot);
+    const sinR = Math.sin(rot);
     const d = cfg.homeSpacing;
-    const localOffsets: [number, number][] = [
-      [-d, 0],
-      [0, -d],
-      [d, 0],
-      [0, d],
+    const gridOffsets: [number, number][] = [
+      [-d, -d],
+      [d, -d],
+      [-d, d],
+      [d, d],
     ];
     homePoints.push(
-      localOffsets.map(([lx, ly]) => ({
-        x: homeCenter.x + lx * cosA - ly * sinA,
-        y: homeCenter.y + lx * sinA + ly * cosA,
+      gridOffsets.map(([gx, gy]) => ({
+        x: homeCenter.x + gx * cosR - gy * sinR,
+        y: homeCenter.y + gx * sinR + gy * cosR,
       }))
     );
 
-    // Label anchor sits outside the board centered on each player's petal
-    const petalMidAngle = uCenter0 + s * sectorAngle;
-    labelAnchors.push(polar(cx, cy, cfg.labelRadius, petalMidAngle));
+    // Player badge sits straight outside their Home Nest
+    labelAnchors.push(polar(cx, cy, cfg.labelRadius, seatAngle));
   }
 
   return {
@@ -220,55 +211,51 @@ function buildPetalGeometry(cfg: PetalLayoutConfig): BoardGeometry {
   };
 }
 
-const TRI3_GEOMETRY = buildPetalGeometry({
+const TRI3_GEOMETRY = buildStraightPetalGeometry({
   variant: 'tri3',
   slotCount: 3,
   rOuter: 382,
   rControl: 132,
-  rimSpanRatio: 0.28,
+  holeAngleStep: 0.105,
   safeStep: 42,
-  homeOffsetAngle: 0.2,
   homeRadius: 432,
-  homeSpacing: 20,
+  homeSpacing: 15,
   labelRadius: 512,
 });
 
-const SQUARE4_GEOMETRY = buildPetalGeometry({
+const SQUARE4_GEOMETRY = buildStraightPetalGeometry({
   variant: 'square4',
   slotCount: 4,
   rOuter: 384,
   rControl: 148,
-  rimSpanRatio: 0.28,
+  holeAngleStep: 0.095,
   safeStep: 40,
-  homeOffsetAngle: 0.16,
-  homeRadius: 430,
-  homeSpacing: 19,
+  homeRadius: 432,
+  homeSpacing: 14.5,
   labelRadius: 514,
 });
 
-const PENT5_GEOMETRY = buildPetalGeometry({
+const PENT5_GEOMETRY = buildStraightPetalGeometry({
   variant: 'pent5',
   slotCount: 5,
   rOuter: 388,
   rControl: 162,
-  rimSpanRatio: 0.29,
+  holeAngleStep: 0.085,
   safeStep: 36,
-  homeOffsetAngle: 0.14,
-  homeRadius: 432,
-  homeSpacing: 17,
+  homeRadius: 434,
+  homeSpacing: 13.5,
   labelRadius: 518,
 });
 
-const HEX6_GEOMETRY = buildPetalGeometry({
+const HEX6_GEOMETRY = buildStraightPetalGeometry({
   variant: 'hex6',
   slotCount: 6,
   rOuter: 392,
   rControl: 176,
-  rimSpanRatio: 0.3,
+  holeAngleStep: 0.078,
   safeStep: 34,
-  homeOffsetAngle: 0.12,
-  homeRadius: 434,
-  homeSpacing: 16,
+  homeRadius: 436,
+  homeSpacing: 12.5,
   labelRadius: 522,
 });
 

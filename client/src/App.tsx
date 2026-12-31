@@ -349,6 +349,11 @@ export const App: React.FC = () => {
           }
         : null
     );
+    if (useDelay) {
+      setTimeout(() => {
+        setLocalSession((prev) => (prev ? { ...prev, handoffDelayActive: false } : null));
+      }, 1450);
+    }
   };
 
   const handleLocalUndo = () => {

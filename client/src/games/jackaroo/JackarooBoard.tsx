@@ -1,6 +1,7 @@
-import React, { useMemo } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   getBoardGeometry,
+  getSafeEntranceForSeat,
   type Card,
   type Marble,
   type Point2D,
@@ -51,7 +52,6 @@ function getRotationDeg(
   viewerBoardSlot: number | null
 ): number {
   if (viewerBoardSlot === null) return 0;
-  // Slot 0 is at the bottom; clockwise slots rotate counter-clockwise to sit at bottom
   if (boardVariant === 'tri3') return -viewerBoardSlot * 120;
   if (boardVariant === 'square4') return -viewerBoardSlot * 90;
   if (boardVariant === 'pent5') return -viewerBoardSlot * 72;
@@ -65,10 +65,7 @@ function regularPolygonPoints(sides: number, radius: number, offsetDeg: number):
   }).join(' ');
 }
 
-/** Smooth chamfered triangular wooden slab framing the 3-player Jackaroo petals */
 function buildTriangularSlabPoints(): string {
-  // 3 wide flat sides facing bottom (90°), top-left (210°), top-right (330°)
-  // with chamfered corners at 30°, 150°, 270°
   const angles = [16, 44, 136, 164, 256, 284];
   const radius = 486;
   return angles
@@ -79,10 +76,7 @@ function buildTriangularSlabPoints(): string {
     .join(' ');
 }
 
-function getMarblePoint(
-  marble: Marble,
-  state: SanitizedJackarooState
-): Point2D {
+function getMarblePoint(marble: Marble, state: SanitizedJackarooState): Point2D {
   const geom = getBoardGeometry(state.boardVariant);
   const owner = state.players[marble.ownerSeat];
   const slot = owner?.boardSlot ?? 0;
@@ -97,6 +91,75 @@ function getMarblePoint(
     return geom.trackPoints[marble.trackIndex];
   }
   return { x: 500, y: 500 };
+}
+
+/**
+ * Computes intermediate hole coordinates for a marble's step-by-step hop animation.
+ */
+function buildHopWaypoints(
+  prev: Marble,
+  next: Marble,
+  state: SanitizedJackarooState,
+  isBackwardFour: boolean
+): Point2D[] {
+  const geom = getBoardGeometry(state.boardVariant);
+  const trackLen = state.trackLength;
+  const ownerSlot = state.players[next.ownerSeat]?.boardSlot ?? 0;
+
+  // Moving along Safe Zone
+  if (prev.zone === 'safe' && next.zone === 'safe' && prev.safeIndex !== null && next.safeIndex !== null) {
+    const pts: Point2D[] = [];
+    for (let s = prev.safeIndex + 1; s <= next.safeIndex; s++) {
+      pts.push(geom.safePoints[ownerSlot][s]);
+    }
+    return pts;
+  }
+
+  // Moving on outer track (or outer track -> Safe Zone)
+  if (prev.zone === 'track' && prev.trackIndex !== null) {
+    if (isBackwardFour && next.zone === 'track' && next.trackIndex !== null) {
+      const pts: Point2D[] = [];
+      let cur = prev.trackIndex;
+      for (let i = 0; i < 4; i++) {
+        cur = (cur - 1 + trackLen) % trackLen;
+        pts.push(geom.trackPoints[cur]);
+        if (cur === next.trackIndex) break;
+      }
+      return pts;
+    }
+
+    if (next.zone === 'track' && next.trackIndex !== null) {
+      const dist = (next.trackIndex - prev.trackIndex + trackLen) % trackLen;
+      if (dist > 0 && dist <= 13) {
+        const pts: Point2D[] = [];
+        let cur = prev.trackIndex;
+        for (let i = 0; i < dist; i++) {
+          cur = (cur + 1) % trackLen;
+          pts.push(geom.trackPoints[cur]);
+        }
+        return pts;
+      }
+    }
+
+    if (next.zone === 'safe' && next.safeIndex !== null) {
+      const entrance = getSafeEntranceForSeat(state, next.ownerSeat);
+      const distToEntrance = (entrance - prev.trackIndex + trackLen) % trackLen;
+      if (distToEntrance <= 13) {
+        const pts: Point2D[] = [];
+        let cur = prev.trackIndex;
+        for (let i = 0; i < distToEntrance; i++) {
+          cur = (cur + 1) % trackLen;
+          pts.push(geom.trackPoints[cur]);
+        }
+        for (let s = 0; s <= next.safeIndex; s++) {
+          pts.push(geom.safePoints[ownerSlot][s]);
+        }
+        return pts;
+      }
+    }
+  }
+
+  return [getMarblePoint(next, state)];
 }
 
 export const JackarooBoard: React.FC<JackarooBoardProps> = ({
@@ -134,7 +197,6 @@ export const JackarooBoard: React.FC<JackarooBoardProps> = ({
           ? 12.4
           : 11.2;
 
-  // Map boardSlot -> player (for 2p, slots 1 & 3 are unused)
   const slotToPlayer = useMemo(() => {
     const map = new Map<number, (typeof state.players)[number]>();
     for (const p of state.players) {
@@ -163,6 +225,116 @@ export const JackarooBoard: React.FC<JackarooBoardProps> = ({
       ' Z'
     );
   }, [geom.trackPoints]);
+
+  // --- Step-by-step Hopping & Trail Animation State ---
+  const prevMarblesRef = useRef<Marble[]>(state.marbles);
+  const lastAnimTimestampRef = useRef<number | null>(null);
+  const [animatedOverrides, setAnimatedOverrides] = useState<Map<string, Point2D>>(new Map());
+  const [trailPoints, setTrailPoints] = useState<Point2D[]>([]);
+  const [captureBursts, setCaptureBursts] = useState<Point2D[]>([]);
+  const [swapTether, setSwapTether] = useState<[Point2D, Point2D] | null>(null);
+  const [burnFxActive, setBurnFxActive] = useState(false);
+
+  useEffect(() => {
+    const prevMarbles = prevMarblesRef.current;
+    prevMarblesRef.current = state.marbles;
+
+    const action = state.lastAction;
+    if (!action || action.timestamp === lastAnimTimestampRef.current) return;
+    lastAnimTimestampRef.current = action.timestamp;
+
+    // Burn / Force-burn FX
+    const isBurnAction =
+      state.phase === 'forced_burn' ||
+      action.description.en.includes('burn') ||
+      action.description.ar.includes('حرق');
+    if (isBurnAction) {
+      setBurnFxActive(true);
+      const t = setTimeout(() => setBurnFxActive(false), 1200);
+      return () => clearTimeout(t);
+    }
+
+    // Record capture bursts where eaten marbles used to sit
+    const bursts: Point2D[] = [];
+    for (const eatenId of action.eatenMarbleIds) {
+      const oldEaten = prevMarbles.find((m) => m.id === eatenId);
+      if (oldEaten) bursts.push(getMarblePoint(oldEaten, state));
+    }
+    setCaptureBursts(bursts);
+
+    // Swap tether line for J
+    if (action.card?.rank === 'J' && action.affectedMarbleIds.length === 2) {
+      const m1 = state.marbles.find((m) => m.id === action.affectedMarbleIds[0]);
+      const m2 = state.marbles.find((m) => m.id === action.affectedMarbleIds[1]);
+      if (m1 && m2) {
+        setSwapTether([getMarblePoint(m1, state), getMarblePoint(m2, state)]);
+        const t = setTimeout(() => {
+          setSwapTether(null);
+          setCaptureBursts([]);
+        }, 900);
+        return () => clearTimeout(t);
+      }
+    }
+
+    // Build step-by-step waypoints for moved marbles
+    const isBackwardFour = action.card?.rank === '4';
+    const marbleQueues = new Map<string, Point2D[]>();
+    let maxSteps = 0;
+
+    for (const mId of action.affectedMarbleIds) {
+      const prevM = prevMarbles.find((m) => m.id === mId);
+      const nextM = state.marbles.find((m) => m.id === mId);
+      if (!prevM || !nextM) continue;
+      if (prevM.zone === 'home' && nextM.zone === 'track') {
+        // Spawn pops directly onto Base
+        continue;
+      }
+      const wps = buildHopWaypoints(prevM, nextM, state, isBackwardFour);
+      if (wps.length > 1) {
+        marbleQueues.set(mId, wps);
+        if (wps.length > maxSteps) maxSteps = wps.length;
+      }
+    }
+
+    if (maxSteps <= 1) {
+      const t = setTimeout(() => setCaptureBursts([]), 950);
+      return () => clearTimeout(t);
+    }
+
+    let stepIdx = 0;
+    const stepMs = maxSteps > 8 ? 68 : 82;
+
+    const applyStep = (idx: number) => {
+      const nextMap = new Map<string, Point2D>();
+      const crumbs: Point2D[] = [];
+      for (const [mId, wps] of marbleQueues.entries()) {
+        const clamped = Math.min(idx, wps.length - 1);
+        nextMap.set(mId, wps[clamped]);
+        for (let k = 0; k < clamped; k++) {
+          crumbs.push(wps[k]);
+        }
+      }
+      setAnimatedOverrides(nextMap);
+      setTrailPoints(crumbs);
+    };
+
+    applyStep(0);
+    const interval = setInterval(() => {
+      stepIdx += 1;
+      if (stepIdx >= maxSteps) {
+        clearInterval(interval);
+        setAnimatedOverrides(new Map());
+        setTimeout(() => {
+          setTrailPoints([]);
+          setCaptureBursts([]);
+        }, 450);
+      } else {
+        applyStep(stepIdx);
+      }
+    }, stepMs);
+
+    return () => clearInterval(interval);
+  }, [state]);
 
   const recentAffectedIds = useMemo(
     () => new Set(state.lastAction?.affectedMarbleIds ?? []),
@@ -195,7 +367,7 @@ export const JackarooBoard: React.FC<JackarooBoardProps> = ({
           <feDropShadow dx="0" dy="3" stdDeviation="3" floodColor="#000000" floodOpacity="0.38" />
         </filter>
         <filter id="turnGlow" x="-40%" y="-40%" width="180%" height="180%">
-          <feDropShadow dx="0" dy="0" stdDeviation="6" floodColor="#e5b869" floodOpacity="0.78" />
+          <feDropShadow dx="0" dy="0" stdDeviation="7" floodColor="#e5b869" floodOpacity="0.88" />
         </filter>
       </defs>
 
@@ -267,7 +439,6 @@ export const JackarooBoard: React.FC<JackarooBoardProps> = ({
 
           return (
             <g key={`slot-${slot}`} opacity={isActiveSlot ? 1 : 0.25}>
-              {/* Safe channel connecting entrance to safe[3] */}
               <line
                 x1={entrance.x}
                 y1={entrance.y}
@@ -278,16 +449,9 @@ export const JackarooBoard: React.FC<JackarooBoardProps> = ({
                 strokeLinecap="round"
                 opacity="0.38"
               />
-              {/* 4 Safe Zone Holes */}
               {lane.map((pt, sIdx) => (
                 <g key={`safe-${slot}-${sIdx}`}>
-                  <circle
-                    cx={pt.x}
-                    cy={pt.y}
-                    r={holeRadius + 2.5}
-                    fill={color}
-                    opacity="0.2"
-                  />
+                  <circle cx={pt.x} cy={pt.y} r={holeRadius + 2.5} fill={color} opacity="0.2" />
                   <circle
                     cx={pt.x}
                     cy={pt.y}
@@ -299,7 +463,6 @@ export const JackarooBoard: React.FC<JackarooBoardProps> = ({
                 </g>
               ))}
 
-              {/* 4 Home Nest Holes (2x2 diamond) */}
               {nest.map((pt, hIdx) => (
                 <circle
                   key={`home-${slot}-${hIdx}`}
@@ -356,17 +519,54 @@ export const JackarooBoard: React.FC<JackarooBoardProps> = ({
           );
         })}
 
-        {/* Center Discard Pile & Deck Info (counter-rotated so text stays upright!) */}
+        {/* Breadcrumb Hop Trail */}
+        {trailPoints.map((pt, idx) => (
+          <circle
+            key={`trail-${idx}-${pt.x.toFixed(0)}`}
+            cx={pt.x}
+            cy={pt.y}
+            r={holeRadius * 0.52}
+            className="trail-dot"
+          />
+        ))}
+
+        {/* Swap Tether Line */}
+        {swapTether && (
+          <line
+            x1={swapTether[0].x}
+            y1={swapTether[0].y}
+            x2={swapTether[1].x}
+            y2={swapTether[1].y}
+            className="swap-tether"
+          />
+        )}
+
+        {/* Capture Burst Rings at Eaten Positions */}
+        {captureBursts.map((pt, idx) => (
+          <circle
+            key={`burst-${idx}-${state.lastAction?.timestamp ?? 0}`}
+            cx={pt.x}
+            cy={pt.y}
+            r={marbleRadius + 6}
+            className="action-ripple-ring capture"
+          />
+        ))}
+
+        {/* Center Discard Pile & Deck Info */}
         <g transform={`translate(500 500) rotate(${-rotationDeg})`}>
           <circle
             cx="0"
             cy="0"
             r="96"
             fill="var(--bg-surface)"
-            stroke="var(--border-strong)"
-            strokeWidth="2.5"
-            opacity="0.92"
+            stroke={burnFxActive ? 'var(--danger)' : 'var(--border-strong)'}
+            strokeWidth={burnFxActive ? 3.5 : 2.5}
+            opacity="0.94"
           />
+
+          {burnFxActive && (
+            <circle cx="0" cy="0" r="88" className="burn-flame-ring" />
+          )}
 
           {topDiscard ? (
             <g key={topDiscard.id} className="discard-card-anim" direction="ltr">
@@ -377,8 +577,8 @@ export const JackarooBoard: React.FC<JackarooBoardProps> = ({
                 height="96"
                 rx="10"
                 fill="var(--card-paper)"
-                stroke="var(--border-strong)"
-                strokeWidth="1.5"
+                stroke={burnFxActive ? 'var(--danger)' : 'var(--border-strong)'}
+                strokeWidth={burnFxActive ? 2.5 : 1.5}
                 filter="url(#marbleShadow)"
               />
               <text
@@ -428,7 +628,7 @@ export const JackarooBoard: React.FC<JackarooBoardProps> = ({
           </text>
         </g>
 
-        {/* Player Edge Badges (active turn glows unmistakably!) */}
+        {/* Player Edge Badges (straight in front of each player, active turn glows!) */}
         {state.players.map((p) => {
           const anchor = geom.labelAnchors[p.boardSlot];
           const isTurn =
@@ -436,6 +636,8 @@ export const JackarooBoard: React.FC<JackarooBoardProps> = ({
             ((state.phase === 'exchange' && !p.hasSelectedExchange) ||
               (state.phase === 'playing' && state.currentTurnSeat === p.seatIndex) ||
               (state.phase === 'forced_burn' && state.forcedBurnTargetSeat === p.seatIndex));
+          const isForcedBurnVictim =
+            state.phase === 'forced_burn' && state.forcedBurnTargetSeat === p.seatIndex;
 
           return (
             <g
@@ -444,43 +646,51 @@ export const JackarooBoard: React.FC<JackarooBoardProps> = ({
             >
               {isTurn && (
                 <rect
-                  x="-72"
-                  y="-22"
-                  width="144"
-                  height="42"
-                  rx="21"
+                  x="-78"
+                  y="-23"
+                  width="156"
+                  height="44"
+                  rx="22"
                   fill="none"
-                  stroke="var(--accent)"
+                  stroke={isForcedBurnVictim ? 'var(--danger)' : 'var(--accent)'}
                   className="turn-halo-ring"
                   filter="url(#turnGlow)"
                 />
               )}
               <rect
-                x="-70"
-                y="-20"
-                width="140"
-                height="38"
-                rx="19"
+                x="-75"
+                y="-21"
+                width="150"
+                height="40"
+                rx="20"
                 fill={isTurn ? 'var(--bg-elevated)' : 'var(--bg-surface)'}
-                stroke={isTurn ? 'var(--accent)' : 'var(--border-strong)'}
+                stroke={
+                  isForcedBurnVictim
+                    ? 'var(--danger)'
+                    : isTurn
+                      ? 'var(--accent)'
+                      : 'var(--border-strong)'
+                }
                 strokeWidth={isTurn ? 3 : 1.5}
                 filter={isTurn ? 'url(#turnGlow)' : undefined}
                 opacity={isTurn ? 1 : 0.9}
               />
-              <circle
-                cx="-54"
-                cy="-1"
-                r="5"
-                fill={SEAT_COLORS[p.seatIndex]}
-              />
+              <circle cx="-58" cy="-1" r="5.5" fill={SEAT_COLORS[p.seatIndex]} />
               <text
                 x="6"
                 y="5"
                 textAnchor="middle"
-                fontSize="15"
+                fontSize="16"
                 fontWeight="700"
-                fill={isTurn ? 'var(--accent)' : 'var(--text-primary)'}
+                fill={
+                  isForcedBurnVictim
+                    ? 'var(--danger)'
+                    : isTurn
+                      ? 'var(--accent)'
+                      : 'var(--text-primary)'
+                }
               >
+                {isForcedBurnVictim ? '🔥 ' : ''}
                 {p.avatar} {p.name.slice(0, 8)} ({p.handCount})
               </text>
             </g>
@@ -489,7 +699,9 @@ export const JackarooBoard: React.FC<JackarooBoardProps> = ({
 
         {/* Marbles Layer */}
         {state.marbles.map((marble) => {
-          const pt = getMarblePoint(marble, state);
+          const overridePt = animatedOverrides.get(marble.id);
+          const pt = overridePt ?? getMarblePoint(marble, state);
+          const isHopping = Boolean(overridePt);
           const color = SEAT_COLORS[marble.ownerSeat];
           const isSelectable = selectableMarbleIds.has(marble.id);
           const isSwapTarget = swapTargetMarbleIds.has(marble.id);
@@ -504,12 +716,11 @@ export const JackarooBoard: React.FC<JackarooBoardProps> = ({
               id={`marble-${marble.id}`}
               className={`marble-group ${clickable ? 'clickable' : ''} ${
                 isSelected ? 'selected' : ''
-              }`}
-              transform={`translate(${pt.x} ${pt.y})`}
+              } ${isHopping ? 'hopping' : 'long-glide'}`}
+              transform={`translate(${pt.x} ${pt.y}) scale(${isHopping ? 1.15 : 1})`}
               onClick={clickable ? () => onClickMarble(marble) : undefined}
             >
-              {/* Action Ripple Animation on move/spawn/swap/eat */}
-              {(wasRecentlyMoved || wasRecentlyEaten) && state.lastAction && (
+              {(wasRecentlyMoved || wasRecentlyEaten) && !isHopping && state.lastAction && (
                 <circle
                   key={`${marble.id}_anim_${state.lastAction.timestamp}`}
                   cx="0"
@@ -519,7 +730,6 @@ export const JackarooBoard: React.FC<JackarooBoardProps> = ({
                 />
               )}
 
-              {/* Selection / Available Halo */}
               {(isSelectable || isSwapTarget || isSelected) && (
                 <circle
                   cx="0"
@@ -533,7 +743,6 @@ export const JackarooBoard: React.FC<JackarooBoardProps> = ({
                 />
               )}
 
-              {/* Tactile Matte Ceramic Marble */}
               <circle
                 cx="0"
                 cy="0"
@@ -545,21 +754,14 @@ export const JackarooBoard: React.FC<JackarooBoardProps> = ({
               />
               <circle cx="0" cy="0" r={marbleRadius} fill="url(#marbleShine)" />
 
-              {/* Protected Base Shield Dot */}
               {marble.protectedOnBase && (
-                <circle
-                  cx="0"
-                  cy="0"
-                  r="4.5"
-                  fill="var(--card-paper)"
-                  opacity="0.9"
-                />
+                <circle cx="0" cy="0" r="4.5" fill="var(--card-paper)" opacity="0.9" />
               )}
             </g>
           );
         })}
 
-        {/* Highlighted Destination Holes Layer (above marbles so captures are effortlessly clickable!) */}
+        {/* Highlighted Destination Holes Layer */}
         {targets.map((target) => {
           let pt: Point2D;
           if (target.zone === 'safe' && target.ownerSeat !== undefined && target.safeIndex !== undefined) {
