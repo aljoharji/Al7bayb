@@ -1,6 +1,20 @@
 import type { LocalizedText } from '@al7bayb/shared';
 
 export const GAME_QUICK_GUIDES: Record<string, LocalizedText[]> = {
+  dixit: [
+    {
+      ar: 'يختار الراوي بطاقة فنية ويعطي تلميحاً (كلمة، جملة، شطر شعر، أو صوتاً)، ثم يختار البقية سراً بطاقة تناسب الوصف.',
+      en: 'The Storyteller picks a surreal card and gives a clue; others secretly submit a matching card.',
+    },
+    {
+      ar: 'تُخلط البطاقات وتُعرض مرقمة (1، 2، 3...) ليصوّت الجميع سراً لبطاقة الراوي دون التصويت لبطاقاتهم.',
+      en: 'Cards are shuffled and numbered (1, 2, 3...) for secret voting — you cannot vote for your own card.',
+    },
+    {
+      ar: 'إذا خمّنها البعض فقط يكسب الراوي والمخمنون +3، وإذا خمّنها الكل أو لا أحد يكسب البقية +2، مع +1 عن كل صوت لبطاقتك حتى 30 نقطة!',
+      en: 'If some guess it: Storyteller & guessers +3. All/none: others +2. Plus +1 per decoy vote on your card up to 30 pts!',
+    },
+  ],
   'thirty-seconds': [
     {
       ar: 'يُطرح سؤال تعديد (كم تقدر تعدّد بـ 30 ثانية؟) ويتزايد اللاعبون أو الفريقان شفهياً على أعلى رقم.',

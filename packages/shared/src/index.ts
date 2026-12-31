@@ -29,5 +29,6 @@ export * from './games/kalimat-al-sir/index.js';
 export * from './games/osloub-sah/index.js';
 export * from './games/khammen-al-jawab/index.js';
 export * from './games/thirty-seconds/index.js';
+export * from './games/dixit/index.js';
 export { canPlayUnoCard, canJumpInCard, getCardPoints, getCardLabel } from './games/uno/engine.js';
 export * from './roomManager.js';
