@@ -6,10 +6,26 @@ const KEYS = {
   theme: 'al7bayb_theme_v1',
   lang: 'al7bayb_lang_v1',
   muted: 'al7bayb_muted_v1',
+  reducedMotion: 'al7bayb_reduced_motion_v1',
   stats: 'al7bayb_lifetime_stats_v1',
   presetPrefix: 'al7bayb_preset_',
   favoriteGames: 'al7bayb_favorite_games_v1',
+  onlineSession: 'al7bayb_online_session_v1',
+  localSession: 'al7bayb_local_session_v1',
 };
+
+const VALID_THEMES: ThemeId[] = [
+  'majlis-wood',
+  'matte-charcoal',
+  'calm-sand',
+  'olive-felt',
+  'neon-cyber',
+  'deep-night',
+  'royal-purple',
+  'soft-daylight',
+  'ramadan-gold',
+  'classic-warm',
+];
 
 export interface PerGameStats {
   played: number;
@@ -71,7 +87,7 @@ export function savePlayerProfile(profile: PlayerProfile): void {
 export function loadStoredTheme(): ThemeId {
   try {
     const t = localStorage.getItem(KEYS.theme) as ThemeId | null;
-    if (t && ['majlis-wood', 'matte-charcoal', 'calm-sand', 'olive-felt'].includes(t)) {
+    if (t && VALID_THEMES.includes(t)) {
       return t;
     }
   } catch {
@@ -224,6 +240,75 @@ export function loadSavedGamePreset(gameId: string): Record<string, unknown> | n
 export function saveGamePreset(gameId: string, rules: Record<string, unknown>): void {
   try {
     localStorage.setItem(`${KEYS.presetPrefix}${gameId}`, JSON.stringify(rules));
+  } catch {
+    // ignore
+  }
+}
+
+export function loadReducedMotion(): boolean {
+  try {
+    return localStorage.getItem(KEYS.reducedMotion) === '1';
+  } catch {
+    return false;
+  }
+}
+
+export function saveReducedMotion(reduced: boolean): void {
+  try {
+    localStorage.setItem(KEYS.reducedMotion, reduced ? '1' : '0');
+  } catch {
+    // ignore
+  }
+}
+
+export interface StoredOnlineSession {
+  code: string;
+  isHost: boolean;
+}
+
+export function loadOnlineSession(): StoredOnlineSession | null {
+  try {
+    const raw = sessionStorage.getItem(KEYS.onlineSession);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<StoredOnlineSession>;
+    if (parsed.code && typeof parsed.code === 'string') {
+      return { code: parsed.code, isHost: Boolean(parsed.isHost) };
+    }
+  } catch {
+    // ignore
+  }
+  return null;
+}
+
+export function saveOnlineSession(session: StoredOnlineSession | null): void {
+  try {
+    if (!session) {
+      sessionStorage.removeItem(KEYS.onlineSession);
+    } else {
+      sessionStorage.setItem(KEYS.onlineSession, JSON.stringify(session));
+    }
+  } catch {
+    // ignore
+  }
+}
+
+export function loadLocalSession<T>(): T | null {
+  try {
+    const raw = sessionStorage.getItem(KEYS.localSession);
+    if (!raw) return null;
+    return JSON.parse(raw) as T;
+  } catch {
+    return null;
+  }
+}
+
+export function saveLocalSession(session: unknown | null): void {
+  try {
+    if (!session) {
+      sessionStorage.removeItem(KEYS.localSession);
+    } else {
+      sessionStorage.setItem(KEYS.localSession, JSON.stringify(session));
+    }
   } catch {
     // ignore
   }

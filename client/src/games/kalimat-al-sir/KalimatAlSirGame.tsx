@@ -6,6 +6,7 @@ import {
   Crown,
   Eye,
   EyeOff,
+  Home,
   Lock,
   Play,
   RotateCcw,
@@ -57,6 +58,7 @@ export const KalimatAlSirGame: React.FC<KalimatAlSirGameProps> = ({
   mode,
   state,
   viewerPlayerId,
+  isHost,
   turnDeadline,
   onAction,
   onReturnToLobby,
@@ -339,6 +341,22 @@ export const KalimatAlSirGame: React.FC<KalimatAlSirGameProps> = ({
               <Clock size={14} />
               <span>{secondsLeft} ث</span>
             </div>
+          )}
+          {(mode === 'local' || isHost) && (
+            <button
+              type="button"
+              className="ks-btn ks-btn-ghost"
+              style={{ padding: '4px 10px', fontSize: '0.78rem' }}
+              onClick={() => {
+                if (mode === 'local' || window.confirm('هل تريد الرجوع إلى الغرفة؟')) {
+                  onReturnToLobby();
+                }
+              }}
+              title="الرجوع للغرفة"
+            >
+              <Home size={14} />
+              <span>الغرفة</span>
+            </button>
           )}
         </div>
 

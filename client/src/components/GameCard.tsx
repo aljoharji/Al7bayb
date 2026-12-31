@@ -66,7 +66,7 @@ export const GameCard: React.FC<GameCardProps> = ({
       {playable && !thumbFailed && (
         <div className="game-card-media">
           <img
-            src={`/thumbnails/${game.id}.webp`}
+            src={`${import.meta.env.BASE_URL}thumbnails/${game.id}.webp`}
             alt={loc(game.title)}
             className="game-card-hero-img"
             loading="lazy"

@@ -6,6 +6,7 @@ import {
   Crown,
   Eye,
   EyeOff,
+  Home,
   Lock,
   Plus,
   RotateCcw,
@@ -56,6 +57,7 @@ export const AlTalmeehGame: React.FC<AlTalmeehGameProps> = ({
   mode,
   state,
   viewerPlayerId,
+  isHost,
   turnDeadline,
   showHandoff,
   onAction,
@@ -64,6 +66,11 @@ export const AlTalmeehGame: React.FC<AlTalmeehGameProps> = ({
 }) => {
   const { lang, loc } = useI18n();
   const isAr = lang === 'ar';
+  const canHostControl = mode === 'local' || state.controlMode !== 'host' || isHost;
+  const canReviewClues =
+    mode === 'local' ||
+    (!state.viewerIsGuesser &&
+      (state.controlMode !== 'host' || isHost || state.hostId === state.guesserId));
 
   const [nowMs, setNowMs] = useState(() => Date.now());
   const [muted, setMuted] = useState(() => soundEngine.isMuted());
@@ -245,15 +252,17 @@ export const AlTalmeehGame: React.FC<AlTalmeehGameProps> = ({
         </div>
 
         <div className="talmeeh-toolbar">
-          <button
-            type="button"
-            className="btn btn-ghost"
-            onClick={() => customDialogRef.current?.showModal()}
-            title={isAr ? 'إضافة كلمات مخصصة' : 'Add Custom Words'}
-          >
-            <Plus size={15} />
-            {isAr ? 'كلمات مخصصة' : 'Custom Words'}
-          </button>
+          {canHostControl && (
+            <button
+              type="button"
+              className="btn btn-ghost"
+              onClick={() => customDialogRef.current?.showModal()}
+              title={isAr ? 'إضافة كلمات مخصصة' : 'Add Custom Words'}
+            >
+              <Plus size={15} />
+              {isAr ? 'كلمات مخصصة' : 'Custom Words'}
+            </button>
+          )}
           <button
             type="button"
             className="btn btn-ghost"
@@ -271,7 +280,7 @@ export const AlTalmeehGame: React.FC<AlTalmeehGameProps> = ({
           >
             {muted ? <VolumeX size={15} /> : <Volume2 size={15} />}
           </button>
-          {state.phase !== 'round_result' && state.phase !== 'finished' && (
+          {canHostControl && state.phase !== 'round_result' && state.phase !== 'finished' && (
             <button
               type="button"
               className="btn btn-ghost"
@@ -282,15 +291,35 @@ export const AlTalmeehGame: React.FC<AlTalmeehGameProps> = ({
               {isAr ? 'تخطّي' : 'Skip'}
             </button>
           )}
-          <button
-            type="button"
-            className="btn btn-ghost"
-            onClick={onPlayAgain}
-            title={isAr ? 'إعادة ضبط النتائج / جولة جديدة' : 'Reset Score / New Match'}
-          >
-            <RotateCcw size={15} />
-            {isAr ? 'إعادة ضبط' : 'Reset'}
-          </button>
+          {(mode === 'local' || isHost) && (
+            <>
+              <button
+                type="button"
+                className="btn btn-ghost"
+                onClick={onPlayAgain}
+                title={isAr ? 'إعادة ضبط النتائج / جولة جديدة' : 'Reset Score / New Match'}
+              >
+                <RotateCcw size={15} />
+                {isAr ? 'إعادة ضبط' : 'Reset'}
+              </button>
+              <button
+                type="button"
+                className="btn btn-ghost"
+                onClick={() => {
+                  if (
+                    mode === 'local' ||
+                    window.confirm(isAr ? 'هل تريد الرجوع إلى الغرفة؟' : 'Return everyone to the lobby?')
+                  ) {
+                    onReturnToLobby();
+                  }
+                }}
+                title={isAr ? 'الرجوع للغرفة' : 'Back to Room'}
+              >
+                <Home size={15} />
+                {isAr ? 'الغرفة' : 'Lobby'}
+              </button>
+            </>
+          )}
         </div>
       </header>
 
@@ -535,8 +564,9 @@ export const AlTalmeehGame: React.FC<AlTalmeehGameProps> = ({
                       <button
                         key={clue.id}
                         type="button"
-                        className={`talmeeh-clue-card is-clickable ${clue.isCancelled ? 'is-cancelled' : ''}`}
-                        onClick={() => onAction({ type: 'toggle_clue_cancel', clueId: clue.id })}
+                        disabled={!canReviewClues}
+                        className={`talmeeh-clue-card ${canReviewClues ? 'is-clickable' : ''} ${clue.isCancelled ? 'is-cancelled' : ''}`}
+                        onClick={() => canReviewClues && onAction({ type: 'toggle_clue_cancel', clueId: clue.id })}
                       >
                         <span className="talmeeh-clue-author">
                           {author?.avatar} {author?.name}
@@ -551,14 +581,20 @@ export const AlTalmeehGame: React.FC<AlTalmeehGameProps> = ({
                 </div>
 
                 <div className="talmeeh-actions-row">
-                  <button
-                    type="button"
-                    className="btn btn-primary"
-                    onClick={() => onAction({ type: 'reveal_to_guesser' })}
-                  >
-                    <Eye size={16} />
-                    {isAr ? 'كشف التلميحات المتبقية للمخمّن' : 'Reveal Remaining Clues to Guesser'}
-                  </button>
+                  {canReviewClues ? (
+                    <button
+                      type="button"
+                      className="btn btn-primary"
+                      onClick={() => onAction({ type: 'reveal_to_guesser' })}
+                    >
+                      <Eye size={16} />
+                      {isAr ? 'كشف التلميحات المتبقية للمخمّن' : 'Reveal Remaining Clues to Guesser'}
+                    </button>
+                  ) : (
+                    <span className="talmeeh-waiting-note" style={{ color: 'var(--text-muted)', fontSize: '0.9rem' }}>
+                      {isAr ? 'بانتظار المضيف لمراجعة التلميحات وكشفها للمخمّن...' : 'Waiting for the host to review and reveal clues...'}
+                    </span>
+                  )}
                 </div>
               </>
             )}
@@ -641,8 +677,8 @@ export const AlTalmeehGame: React.FC<AlTalmeehGameProps> = ({
               </form>
             )}
 
-            {/* Verbal mode buttons for Helpers */}
-            {state.rules.guessMode === 'verbal' && (!viewerIsGuesser || mode === 'local') && (
+            {/* Verbal mode buttons for Host / Helpers */}
+            {state.rules.guessMode === 'verbal' && (!viewerIsGuesser || mode === 'local') && canHostControl && (
               <div className="talmeeh-actions-row">
                 <button
                   type="button"
@@ -720,9 +756,15 @@ export const AlTalmeehGame: React.FC<AlTalmeehGameProps> = ({
             </div>
 
             <div className="talmeeh-actions-row">
-              <button type="button" className="btn btn-primary" onClick={() => onAction({ type: 'next_round' })}>
-                {isAr ? 'الجولة التالية' : 'Next Round'}
-              </button>
+              {canHostControl ? (
+                <button type="button" className="btn btn-primary" onClick={() => onAction({ type: 'next_round' })}>
+                  {isAr ? 'الجولة التالية' : 'Next Round'}
+                </button>
+              ) : (
+                <span style={{ color: 'var(--text-muted)', fontSize: '0.9rem' }}>
+                  {isAr ? 'بانتظار المضيف لبدء الجولة التالية...' : 'Waiting for host to start next round...'}
+                </span>
+              )}
             </div>
           </>
         )}

@@ -1,0 +1,160 @@
+/* Unified Game & Platform Animations */
+
+@keyframes al7-fade-slide-up {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes al7-pop-in {
+  0% {
+    opacity: 0;
+    transform: scale(0.88);
+  }
+  65% {
+    opacity: 1;
+    transform: scale(1.03);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes al7-turn-pulse {
+  0%, 100% {
+    box-shadow: 0 0 0 0 var(--accent-soft), 0 0 0 2px var(--accent);
+  }
+  50% {
+    box-shadow: 0 0 0 6px var(--accent-soft), 0 0 18px var(--accent-soft);
+  }
+}
+
+@keyframes al7-marble-drop {
+  0% {
+    transform: scale(1.25);
+    filter: brightness(1.25);
+  }
+  100% {
+    transform: scale(1);
+    filter: brightness(1);
+  }
+}
+
+@keyframes al7-shake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-5px); }
+  40% { transform: translateX(5px); }
+  60% { transform: translateX(-4px); }
+  80% { transform: translateX(4px); }
+}
+
+/* Smooth entrance for pages, stages, panels, modals */
+main,
+.surface,
+.panel-card,
+.game-card,
+.talmeeh-stage,
+.osloub-stage,
+.spyfall-stage,
+.khammen-stage,
+.ks-root,
+.coup-table,
+.jackaroo-stage,
+.uno-table,
+.ih-stage {
+  animation: al7-fade-slide-up 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Interactive buttons & cards spring micro-interactions */
+.btn,
+.btn-icon,
+.game-card,
+.talmeeh-clue-card.is-clickable,
+.talmeeh-number-btn,
+.uno-card,
+.coup-action-btn,
+.mode-tile,
+.seat-card {
+  transition:
+    transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 200ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 180ms ease,
+    background-color 180ms ease;
+}
+
+.btn:active:not(:disabled),
+.btn-icon:active:not(:disabled),
+.talmeeh-clue-card.is-clickable:active:not(:disabled),
+.talmeeh-number-btn:active:not(:disabled) {
+  transform: scale(0.96);
+}
+
+.game-card:hover {
+  transform: translateY(-3px);
+}
+
+/* Clear active turn indicator across all games */
+.is-active,
+.active-turn,
+.my-turn,
+.turn-active,
+.ks-team-card.active,
+.talmeeh-player-chip.is-guesser,
+.seat-card.mine,
+.player-seat.active,
+.uno-player-badge.active,
+.coup-seat.is-turn {
+  animation: al7-turn-pulse 2s ease-in-out infinite;
+}
+
+/* Card & outcome pop-in */
+.talmeeh-outcome-banner,
+.toast-banner,
+.theme-popover,
+.modal-card,
+.osloub-question-card,
+.km-question-card {
+  animation: al7-pop-in 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Board piece / marble / token move feedback */
+.jackaroo-marble,
+.marble-piece,
+.board-piece,
+.token-piece,
+circle.marble {
+  transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1), cx 280ms ease, cy 280ms ease;
+  animation: al7-marble-drop 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.toast-banner.error,
+.is-wrong {
+  animation: al7-shake 320ms ease-in-out;
+}
+
+/* Respect user Reduced Motion setting & OS preference */
+:root[data-reduced-motion='true'] *,
+:root[data-reduced-motion='true'] *::before,
+:root[data-reduced-motion='true'] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

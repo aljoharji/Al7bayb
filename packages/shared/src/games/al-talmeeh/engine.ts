@@ -185,10 +185,16 @@ export function createInitialTalmeehState(params: {
 
   const deck = buildDeck(rules.category, seed);
 
+  const rawRules = params.rules as unknown as Record<string, unknown>;
+  const controlMode: 'host' | 'all' = rawRules.controlMode === 'all' ? 'all' : 'host';
+  const hostId = typeof rawRules.hostId === 'string' && rawRules.hostId ? rawRules.hostId : players[0]?.id ?? '';
+
   const baseState: TalmeehState = {
     phase: 'picking_number',
     modeId: params.modeId,
     rules,
+    controlMode,
+    hostId,
     players,
     roundNumber: 1,
     totalRoundsTarget: totalRounds,
@@ -480,6 +486,9 @@ export function applyTalmeehAction(
       if (playerId === guesser.id) {
         return { state, events: [], error: { ar: 'المخمّن لا يراجع التلميحات', en: 'Guesser cannot review clues' } };
       }
+      if (state.controlMode === 'host' && state.hostId !== guesser.id && playerId !== state.hostId) {
+        return { state, events: [], error: { ar: 'فقط المضيف يقدر يخفي أو يظهر التلميحات', en: 'Only the host can hide or show clues' } };
+      }
       const nextClues = state.clues.map((c) => {
         if (c.id !== action.clueId) return c;
         const nextCancelled = !c.isCancelled;
@@ -501,6 +510,9 @@ export function applyTalmeehAction(
       }
       if (playerId === guesser.id) {
         return { state, events: [], error: { ar: 'المخمّن لا يكشف التلميحات', en: 'Guesser cannot reveal clues' } };
+      }
+      if (state.controlMode === 'host' && state.hostId !== guesser.id && playerId !== state.hostId) {
+        return { state, events: [], error: { ar: 'فقط المضيف يقدر يكشف التلميحات للمخمّن', en: 'Only the host can reveal clues to the guesser' } };
       }
       return {
         state: { ...state, phase: 'guessing' },
@@ -537,6 +549,9 @@ export function applyTalmeehAction(
       if (state.phase !== 'guessing') {
         return { state, events: [], error: { ar: 'ليس وقت التخمين', en: 'Not in guessing phase' } };
       }
+      if (state.controlMode === 'host' && playerId !== state.hostId) {
+        return { state, events: [], error: { ar: 'فقط المضيف يقيّم الإجابة في هذه الغرفة', en: 'Only the host can judge the answer' } };
+      }
       if (state.rules.guessMode !== 'verbal' && playerId === guesser.id && action.outcome !== 'skipped') {
         return { state, events: [], error: { ar: 'التقييم اليدوي في وضع التخمين الشفهي فقط', en: 'Manual marking is for verbal mode' } };
       }
@@ -547,12 +562,18 @@ export function applyTalmeehAction(
       if (state.phase === 'round_result') {
         return { state, events: [], error: { ar: 'الجولة انتهت بالفعل', en: 'Round already ended' } };
       }
+      if (state.controlMode === 'host' && playerId !== state.hostId) {
+        return { state, events: [], error: { ar: 'فقط المضيف يقدر يتخطى الجولة', en: 'Only the host can skip the round' } };
+      }
       return finalizeRoundOutcome(state, 'skipped');
     }
 
     case 'next_round': {
       if (state.phase !== 'round_result') {
         return { state, events: [], error: { ar: 'الجولة الحالية لم تنتهِ بعد', en: 'Current round is not finished' } };
+      }
+      if (state.controlMode === 'host' && playerId !== state.hostId) {
+        return { state, events: [], error: { ar: 'فقط المضيف يبدأ الجولة التالية', en: 'Only the host can start the next round' } };
       }
       if (state.cardsRemaining <= 0) {
         return { state: { ...state, phase: 'finished' }, events: [] };
@@ -627,6 +648,8 @@ export function sanitizeTalmeehState(state: TalmeehState, viewerPlayerId: string
     phase: state.phase,
     modeId: state.modeId,
     rules: state.rules,
+    controlMode: state.controlMode ?? 'host',
+    hostId: state.hostId ?? '',
     players: state.players,
     roundNumber: state.roundNumber,
     totalRoundsTarget: state.totalRoundsTarget,

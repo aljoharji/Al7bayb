@@ -4,6 +4,7 @@ import {
   BookOpen,
   Check,
   Clock,
+  Home,
   Pause,
   Play,
   Plus,
@@ -54,6 +55,7 @@ function formatMs(ms: number): string {
 }
 
 export const InsanHayawanGame: React.FC<InsanHayawanGameProps> = ({
+  mode,
   state,
   viewerPlayerId,
   isHost,
@@ -301,6 +303,24 @@ export const InsanHayawanGame: React.FC<InsanHayawanGameProps> = ({
             >
               <RotateCcw size={15} />
               {isAr ? 'إعادة ضبط' : 'Reset'}
+            </button>
+          )}
+          {(mode === 'local' || isHost) && (
+            <button
+              type="button"
+              className="ih-icon-btn"
+              onClick={() => {
+                if (
+                  mode === 'local' ||
+                  window.confirm(isAr ? 'هل تريد الرجوع إلى الغرفة؟' : 'Return everyone to the lobby?')
+                ) {
+                  onReturnToLobby();
+                }
+              }}
+              title={isAr ? 'الرجوع للغرفة' : 'Back to Room'}
+            >
+              <Home size={15} />
+              {isAr ? 'الغرفة' : 'Lobby'}
             </button>
           )}
         </div>

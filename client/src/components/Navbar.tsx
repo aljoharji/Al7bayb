@@ -7,8 +7,10 @@ import { ThemePicker } from './ThemePicker';
 interface NavbarProps {
   profile: PlayerProfile;
   theme: ThemeId;
+  reducedMotion?: boolean;
   muted: boolean;
   onChangeTheme: (theme: ThemeId) => void;
+  onToggleReducedMotion?: () => void;
   onToggleMute: () => void;
   onOpenProfile: () => void;
   onGoHome: () => void;
@@ -17,8 +19,10 @@ interface NavbarProps {
 export const Navbar: React.FC<NavbarProps> = ({
   profile,
   theme,
+  reducedMotion = false,
   muted,
   onChangeTheme,
+  onToggleReducedMotion,
   onToggleMute,
   onOpenProfile,
   onGoHome,
@@ -39,7 +43,12 @@ export const Navbar: React.FC<NavbarProps> = ({
         </button>
 
         <div className="nav-controls">
-          <ThemePicker theme={theme} onChange={onChangeTheme} />
+          <ThemePicker
+            theme={theme}
+            reducedMotion={reducedMotion}
+            onChange={onChangeTheme}
+            onToggleReducedMotion={onToggleReducedMotion}
+          />
 
           <button
             id="mute-toggle-btn"

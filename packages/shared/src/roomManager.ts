@@ -4,6 +4,7 @@ import {
   PLAYER_COLOR_PALETTE,
   QUICK_REACTIONS,
   type ChatMessage,
+  type ControlMode,
   type LocalizedText,
   type PlayerSessionStats,
   type QuickReaction,
@@ -19,6 +20,8 @@ interface InternalRoom {
   gameId: string;
   modeId: string;
   rules: Record<string, unknown>;
+  controlMode: ControlMode;
+  gameControlOverrides: Record<string, ControlMode>;
   status: RoomStatus;
   players: Map<string, RoomPlayer>;
   socketToPlayer: Map<string, string>; // socketId -> playerId
@@ -107,6 +110,8 @@ export class RoomManager {
       gameId: room.gameId,
       modeId: room.modeId,
       rules: { ...room.rules },
+      controlMode: room.controlMode,
+      gameControlOverrides: { ...room.gameControlOverrides },
       status: room.status,
       players: Array.from(room.players.values()).sort((a, b) => {
         if (a.seatIndex !== null && b.seatIndex !== null) return a.seatIndex - b.seatIndex;
@@ -239,6 +244,8 @@ export class RoomManager {
       gameId,
       modeId,
       rules,
+      controlMode: 'host',
+      gameControlOverrides: {},
       status: 'lobby',
       players: new Map([[params.playerId, hostPlayer]]),
       socketToPlayer: new Map([[params.socketId, params.playerId]]),
@@ -463,7 +470,13 @@ export class RoomManager {
   public updateConfig(
     code: string,
     playerId: string,
-    patch: { gameId?: string; modeId?: string; rules?: Record<string, unknown> }
+    patch: {
+      gameId?: string;
+      modeId?: string;
+      rules?: Record<string, unknown>;
+      controlMode?: ControlMode;
+      gameControlOverrides?: Record<string, ControlMode>;
+    }
   ): { ok: boolean; error?: LocalizedText } {
     const room = this.rooms.get(code.toUpperCase());
     if (!room) return { ok: false };
@@ -495,6 +508,20 @@ export class RoomManager {
       room.rules = plugin.normalizeRules({ ...room.rules, ...patch.rules });
     }
 
+    if (patch.controlMode === 'host' || patch.controlMode === 'all') {
+      room.controlMode = patch.controlMode;
+    }
+
+    if (patch.gameControlOverrides) {
+      const nextOverrides: Record<string, ControlMode> = {};
+      for (const [gid, mode] of Object.entries(patch.gameControlOverrides)) {
+        if (mode === 'host' || mode === 'all') {
+          nextOverrides[gid] = mode;
+        }
+      }
+      room.gameControlOverrides = nextOverrides;
+    }
+
     room.lastActivityAt = Date.now();
     this.callbacks.onRoomUpdated(room.code);
     return { ok: true };
@@ -524,9 +551,16 @@ export class RoomManager {
       };
     }
 
+    const effectiveControlMode: ControlMode = room.gameControlOverrides[room.gameId] ?? room.controlMode;
+    const effectiveRules: Record<string, unknown> = {
+      ...room.rules,
+      controlMode: effectiveControlMode,
+      hostId: room.hostId,
+    };
+
     room.gameState = plugin.createInitialState({
       modeId: room.modeId,
-      rules: room.rules,
+      rules: effectiveRules,
       players: seated.map((p) => ({
         id: p.id,
         name: p.name,
@@ -758,6 +792,93 @@ export class RoomManager {
     };
     this.callbacks.onReaction(room.code, reaction);
     return { ok: true };
+  }
+
+  /** Serialize a room for P2P host session persistence */
+  public serializeRoom(code: string): string | null {
+    const room = this.rooms.get(code.toUpperCase());
+    if (!room) return null;
+    return JSON.stringify({
+      code: room.code,
+      hostId: room.hostId,
+      gameId: room.gameId,
+      modeId: room.modeId,
+      rules: room.rules,
+      controlMode: room.controlMode,
+      gameControlOverrides: room.gameControlOverrides,
+      status: room.status,
+      players: Array.from(room.players.entries()),
+      sessionStats: Array.from(room.sessionStats.entries()),
+      chat: room.chat,
+      undoRequest: room.undoRequest,
+      undoStack: room.undoStack.slice(-5),
+      gameState: room.gameState,
+      turnDeadline: room.turnDeadline,
+      createdAt: room.createdAt,
+      lastActivityAt: room.lastActivityAt,
+    });
+  }
+
+  /** Restore a serialized room on P2P host page reload */
+  public restoreRoom(serialized: string, hostSocketId: string): string | null {
+    try {
+      const data = JSON.parse(serialized) as {
+        code: string;
+        hostId: string;
+        gameId: string;
+        modeId: string;
+        rules: Record<string, unknown>;
+        controlMode?: ControlMode;
+        gameControlOverrides?: Record<string, ControlMode>;
+        status: RoomStatus;
+        players: Array<[string, RoomPlayer]>;
+        sessionStats: Array<[string, PlayerSessionStats]>;
+        chat: ChatMessage[];
+        undoRequest: UndoRequest | null;
+        undoStack: unknown[];
+        gameState: unknown | null;
+        turnDeadline: number | null;
+        createdAt: number;
+        lastActivityAt: number;
+      };
+      if (!data?.code || !data?.hostId || !data?.gameId) return null;
+
+      const players = new Map<string, RoomPlayer>(data.players ?? []);
+      for (const p of players.values()) {
+        p.connected = p.id === data.hostId;
+      }
+
+      const room: InternalRoom = {
+        code: data.code.toUpperCase(),
+        hostId: data.hostId,
+        gameId: data.gameId,
+        modeId: data.modeId,
+        rules: data.rules ?? {},
+        controlMode: data.controlMode ?? 'host',
+        gameControlOverrides: data.gameControlOverrides ?? {},
+        status: data.status ?? 'lobby',
+        players,
+        socketToPlayer: new Map([[hostSocketId, data.hostId]]),
+        sessionStats: new Map<string, PlayerSessionStats>(data.sessionStats ?? []),
+        chat: Array.isArray(data.chat) ? data.chat : [],
+        undoRequest: data.undoRequest ?? null,
+        undoStack: Array.isArray(data.undoStack) ? data.undoStack : [],
+        gameState: data.gameState ?? null,
+        turnDeadline: data.turnDeadline ?? null,
+        turnTimerHandle: null,
+        createdAt: data.createdAt ?? Date.now(),
+        lastActivityAt: Date.now(),
+      };
+
+      this.rooms.set(room.code, room);
+      if (room.status === 'playing') {
+        this.scheduleTurnTimer(room);
+      }
+      this.callbacks.onRoomUpdated(room.code);
+      return room.code;
+    } catch {
+      return null;
+    }
   }
 
   /** Cleanup idle rooms older than 6 hours with zero connected players */

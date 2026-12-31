@@ -1,11 +1,12 @@
-const CACHE_NAME = 'al7bayb-shell-v1';
+const CACHE_NAME = 'al7bayb-shell-v2';
+const BASE = new URL('./', self.location.href).pathname;
 const APP_SHELL = [
-  '/',
-  '/index.html',
-  '/manifest.webmanifest',
-  '/icons/icon.svg',
-  '/icons/icon-192.png',
-  '/icons/icon-512.png',
+  BASE,
+  `${BASE}index.html`,
+  `${BASE}manifest.webmanifest`,
+  `${BASE}icons/icon.svg`,
+  `${BASE}icons/icon-192.png`,
+  `${BASE}icons/icon-512.png`,
 ];
 
 self.addEventListener('install', (event) => {
@@ -42,10 +43,10 @@ self.addEventListener('fetch', (event) => {
       fetch(request)
         .then((response) => {
           const copy = response.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put('/', copy)).catch(() => undefined);
+          caches.open(CACHE_NAME).then((cache) => cache.put(BASE, copy)).catch(() => undefined);
           return response;
         })
-        .catch(() => caches.match('/') || caches.match('/index.html'))
+        .catch(() => caches.match(BASE).then((r) => r || caches.match(`${BASE}index.html`)))
     );
     return;
   }

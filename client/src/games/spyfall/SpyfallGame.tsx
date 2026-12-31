@@ -5,6 +5,7 @@ import {
   Clock,
   Eye,
   EyeOff,
+  Home,
   ListPlus,
   MessageSquare,
   Play,
@@ -382,15 +383,33 @@ export const SpyfallGame: React.FC<SpyfallGameProps> = ({
             {muted ? <VolumeX size={16} /> : <Volume2 size={16} />}
           </button>
           {(mode === 'local' || isHost) && (
-            <button
-              type="button"
-              className="btn-secondary"
-              onClick={() => onAction({ type: 'new_round', category: nextRoundCategory })}
-              title={isAr ? 'بدء جولة جديدة' : 'New Round'}
-            >
-              <RotateCcw size={16} />
-              <span>{isAr ? 'جولة جديدة' : 'New Round'}</span>
-            </button>
+            <>
+              <button
+                type="button"
+                className="btn-secondary"
+                onClick={() => onAction({ type: 'new_round', category: nextRoundCategory })}
+                title={isAr ? 'بدء جولة جديدة' : 'New Round'}
+              >
+                <RotateCcw size={16} />
+                <span>{isAr ? 'جولة جديدة' : 'New Round'}</span>
+              </button>
+              <button
+                type="button"
+                className="btn-secondary"
+                onClick={() => {
+                  if (
+                    mode === 'local' ||
+                    window.confirm(isAr ? 'هل تريد الرجوع إلى الغرفة؟' : 'Return everyone to the lobby?')
+                  ) {
+                    onReturnToLobby();
+                  }
+                }}
+                title={isAr ? 'الرجوع للغرفة' : 'Back to Room'}
+              >
+                <Home size={16} />
+                <span>{isAr ? 'الغرفة' : 'Lobby'}</span>
+              </button>
+            </>
           )}
         </div>
       </div>

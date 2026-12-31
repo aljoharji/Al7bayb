@@ -1,6 +1,18 @@
 export type Language = 'ar' | 'en';
 
-export type ThemeId = 'majlis-wood' | 'matte-charcoal' | 'calm-sand' | 'olive-felt';
+export type ThemeId =
+  | 'majlis-wood'
+  | 'matte-charcoal'
+  | 'calm-sand'
+  | 'olive-felt'
+  | 'neon-cyber'
+  | 'deep-night'
+  | 'royal-purple'
+  | 'soft-daylight'
+  | 'ramadan-gold'
+  | 'classic-warm';
+
+export type ControlMode = 'host' | 'all';
 
 export interface LocalizedText {
   ar: string;
@@ -98,6 +110,8 @@ export interface RoomSnapshot {
   gameId: string;
   modeId: string;
   rules: Record<string, unknown>;
+  controlMode?: ControlMode;
+  gameControlOverrides?: Record<string, ControlMode>;
   status: RoomStatus;
   players: RoomPlayer[];
   sessionStats: PlayerSessionStats[];

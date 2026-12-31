@@ -4,6 +4,7 @@ import {
   Clock,
   Coins,
   Crown,
+  Home,
   LogOut,
   RotateCcw,
   ScrollText,
@@ -90,6 +91,7 @@ function playCoupBeep(freq: number, duration = 0.08, muted = false) {
 }
 
 export const CoupGame: React.FC<CoupGameProps> = ({
+  mode,
   state,
   viewerPlayerId,
   isHost,
@@ -589,16 +591,34 @@ export const CoupGame: React.FC<CoupGameProps> = ({
             {muted ? <VolumeX size={15} /> : <Volume2 size={15} />}
             <span>{muted ? (lang === 'ar' ? 'مكتوم' : 'Muted') : (lang === 'ar' ? 'الصوت' : 'Sound')}</span>
           </button>
-          {isHost && (
-            <button
-              type="button"
-              className="btn btn-secondary"
-              onClick={onPlayAgain}
-              title={lang === 'ar' ? 'بدء جولة جديدة' : 'Start New Round'}
-            >
-              <RotateCcw size={15} />
-              <span>{lang === 'ar' ? 'جولة جديدة' : 'New Round'}</span>
-            </button>
+          {(mode === 'local' || isHost) && (
+            <>
+              <button
+                type="button"
+                className="btn btn-secondary"
+                onClick={onPlayAgain}
+                title={lang === 'ar' ? 'بدء جولة جديدة' : 'Start New Round'}
+              >
+                <RotateCcw size={15} />
+                <span>{lang === 'ar' ? 'جولة جديدة' : 'New Round'}</span>
+              </button>
+              <button
+                type="button"
+                className="btn btn-secondary"
+                onClick={() => {
+                  if (
+                    mode === 'local' ||
+                    window.confirm(lang === 'ar' ? 'هل تريد الرجوع إلى الغرفة؟' : 'Return everyone to the lobby?')
+                  ) {
+                    onReturnToLobby();
+                  }
+                }}
+                title={lang === 'ar' ? 'الرجوع للغرفة' : 'Back to Room'}
+              >
+                <Home size={15} />
+                <span>{lang === 'ar' ? 'الغرفة' : 'Lobby'}</span>
+              </button>
+            </>
           )}
         </div>
       </div>

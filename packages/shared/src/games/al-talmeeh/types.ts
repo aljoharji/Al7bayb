@@ -93,6 +93,8 @@ export interface TalmeehState {
   phase: TalmeehPhase;
   modeId: string;
   rules: TalmeehRules;
+  controlMode: 'host' | 'all';
+  hostId: string;
   players: TalmeehPlayer[];
   roundNumber: number;
   totalRoundsTarget: number;
@@ -126,6 +128,8 @@ export interface SanitizedTalmeehState {
   phase: TalmeehPhase;
   modeId: string;
   rules: TalmeehRules;
+  controlMode: 'host' | 'all';
+  hostId: string;
   players: TalmeehPlayer[];
   roundNumber: number;
   totalRoundsTarget: number;

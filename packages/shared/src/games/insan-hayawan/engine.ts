@@ -68,7 +68,12 @@ export function normalizeInsanHayawanRules(raw: Record<string, unknown>): InsanH
       ? raw.roundDurationSeconds
       : DEFAULT_INSAN_HAYAWAN_RULES.roundDurationSeconds;
 
-  const reviewMode = raw.reviewMode === 'host' ? 'host' : 'vote';
+  const reviewMode =
+    raw.controlMode === 'host'
+      ? 'host'
+      : raw.reviewMode === 'host' && raw.controlMode !== 'all'
+        ? 'host'
+        : 'vote';
 
   return {
     roundCount,
@@ -619,6 +624,16 @@ export function applyInsanHayawanAction(
 
     case 'vote_answer': {
       if (state.phase !== 'review') return { state, events: [] };
+      if (state.rules.reviewMode === 'host') {
+        return {
+          state,
+          events: [],
+          error: {
+            ar: 'التحكيم للمضيف فقط في هذه الغرفة',
+            en: 'Only the host judges answers in this room',
+          },
+        };
+      }
       const catRev = state.review[action.categoryId];
       const item = catRev?.answers[action.targetPlayerId];
       if (!catRev || !item || item.autoReason === 'empty') {

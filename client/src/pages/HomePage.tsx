@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { ArrowRight, ArrowLeft, X, Play, Search, Heart, Share2, MessageCircle } from 'lucide-react';
+import { ArrowRight, ArrowLeft, X, Play, Search, Heart, Share2 } from 'lucide-react';
 import {
   ALL_GAME_CARDS,
   AVATAR_OPTIONS,
@@ -13,7 +13,7 @@ import { GameCard } from '../components/GameCard';
 import { RulesConfigurator } from '../components/RulesConfigurator';
 import { loadFavoriteGames, saveFavoriteGames } from '../lib/storage';
 import { PwaInstallBanner } from '../components/PwaInstallBanner';
-import { buildWhatsAppUrl, shareOrCopyText } from '../lib/share';
+import { shareOrCopyText } from '../lib/share';
 
 export interface LocalGameConfig {
   gameId: string;
@@ -106,7 +106,6 @@ export const HomePage: React.FC<HomePageProps> = ({
           return u.toString();
         })()
       : '';
-  const siteWhatsAppUrl = buildWhatsAppUrl(siteUrl);
 
   const handleToggleGuide = (gameId: string) => {
     setOpenGuideGameId((prev) => (prev === gameId ? null : gameId));
@@ -263,16 +262,6 @@ export const HomePage: React.FC<HomePageProps> = ({
                 <Share2 size={14} />
                 <span>{t.inviteBtn}</span>
               </button>
-              <a
-                id="home-whatsapp-share-btn"
-                href={siteWhatsAppUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="btn btn-sm whatsapp-btn"
-              >
-                <MessageCircle size={14} />
-                <span>{t.whatsappShare}</span>
-              </a>
             </div>
           </div>
 

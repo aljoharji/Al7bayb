@@ -7,6 +7,7 @@ import './styles/lobby.css';
 import './styles/jackaroo.css';
 import './styles/uno.css';
 import './styles/cockroach-poker.css';
+import './styles/animations.css';
 import { I18nProvider } from './i18n';
 import { App } from './App';
 
@@ -20,6 +21,6 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
 
 if ('serviceWorker' in navigator && import.meta.env.PROD) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('/sw.js').catch(() => undefined);
+    navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`).catch(() => undefined);
   });
 }

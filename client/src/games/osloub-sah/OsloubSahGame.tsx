@@ -8,6 +8,7 @@ import {
   EyeOff,
   Gavel,
   HelpCircle,
+  Home,
   MessageSquare,
   RotateCcw,
   ShieldAlert,
@@ -229,6 +230,24 @@ export const OsloubSahGame: React.FC<OsloubSahGameProps> = ({
             <HelpCircle size={17} />
             <span>القوانين</span>
           </button>
+          {isHostOrLocal && (
+            <button
+              type="button"
+              className="osloub-icon-btn"
+              onClick={() => {
+                if (
+                  mode === 'local' ||
+                  window.confirm('هل تريد الرجوع إلى الغرفة؟')
+                ) {
+                  onReturnToLobby();
+                }
+              }}
+              aria-label="الرجوع للغرفة"
+            >
+              <Home size={17} />
+              <span>الغرفة</span>
+            </button>
+          )}
         </div>
       </header>
 

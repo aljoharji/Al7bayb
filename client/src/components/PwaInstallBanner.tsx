@@ -89,7 +89,7 @@ export const PwaInstallBanner: React.FC = () => {
     <div className="pwa-banner surface-elevated" role="region" aria-label={t.installAppTitle}>
       <div className="pwa-banner-info">
         <img
-          src="/icons/icon.svg"
+          src={`${import.meta.env.BASE_URL}icons/icon.svg`}
           alt=""
           width={36}
           height={36}

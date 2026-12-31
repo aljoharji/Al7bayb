@@ -6,6 +6,7 @@ import {
   Clock,
   Crown,
   Flame,
+  Home,
   RotateCcw,
   Send,
   Sparkles,
@@ -52,6 +53,7 @@ const CATEGORY_LABELS: Record<KhammenConcreteCategory, { ar: string; en: string 
 const CONFETTI_COLORS = ['#3B82F6', '#22C55E', '#F97316', '#EC4899', '#A855F7', '#06B6D4', '#FACC15'];
 
 export const KhammenAlJawabGame: React.FC<KhammenAlJawabGameProps> = ({
+  mode,
   state,
   viewerPlayerId,
   isHost,
@@ -258,6 +260,24 @@ export const KhammenAlJawabGame: React.FC<KhammenAlJawabGameProps> = ({
           >
             {muted ? <VolumeX size={18} /> : <Volume2 size={18} />}
           </button>
+          {(mode === 'local' || isHost) && (
+            <button
+              type="button"
+              className="km-icon-btn"
+              onClick={() => {
+                if (
+                  mode === 'local' ||
+                  window.confirm(isAr ? 'هل تريد الرجوع إلى الغرفة؟' : 'Return everyone to the lobby?')
+                ) {
+                  onReturnToLobby();
+                }
+              }}
+              aria-label={isAr ? 'الرجوع للغرفة' : 'Back to Room'}
+              title={isAr ? 'الرجوع للغرفة' : 'Back to Room'}
+            >
+              <Home size={18} />
+            </button>
+          )}
         </div>
       </header>
 

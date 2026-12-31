@@ -19,10 +19,16 @@ import {
   getLocalTurnKey,
 } from './lib/localHandoff';
 import {
+  loadLocalSession,
+  loadOnlineSession,
   loadPlayerProfile,
+  loadReducedMotion,
   loadStoredTheme,
   recordLifetimeMatch,
+  saveLocalSession,
+  saveOnlineSession,
   savePlayerProfile,
+  saveReducedMotion,
   saveStoredTheme,
 } from './lib/storage';
 import { Navbar } from './components/Navbar';
@@ -52,16 +58,21 @@ export const App: React.FC = () => {
   const [pendingActionAfterProfile, setPendingActionAfterProfile] = useState<(() => void) | null>(null);
 
   const [theme, setTheme] = useState<ThemeId>(() => loadStoredTheme());
+  const [reducedMotion, setReducedMotion] = useState<boolean>(() => loadReducedMotion());
   const [muted, setMuted] = useState<boolean>(() => soundEngine.isMuted());
   const [toast, setToast] = useState<ToastState | null>(null);
 
   const [onlineRoom, setOnlineRoom] = useState<RoomSnapshot | null>(null);
   const [onlineReactions, setOnlineReactions] = useState<QuickReaction[]>([]);
-  const [localSession, setLocalSession] = useState<ActiveLocalSession | null>(null);
+  const [localSession, setLocalSession] = useState<ActiveLocalSession | null>(() =>
+    loadLocalSession<ActiveLocalSession>()
+  );
 
   const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const lastRecordedRoomFinishRef = useRef<string | null>(null);
   const activeRoomCodeRef = useRef<string | null>(null);
+  const profileRef = useRef<PlayerProfile>(profile);
+  profileRef.current = profile;
 
   const showToast = useCallback((text: string, isError = false) => {
     setToast({ text, isError });
@@ -74,6 +85,17 @@ export const App: React.FC = () => {
     document.documentElement.setAttribute('data-theme', theme);
     saveStoredTheme(theme);
   }, [theme]);
+
+  // Apply reduced-motion preference to root HTML element
+  useEffect(() => {
+    document.documentElement.setAttribute('data-reduced-motion', reducedMotion ? 'true' : 'false');
+    saveReducedMotion(reducedMotion);
+  }, [reducedMotion]);
+
+  // Persist local game session across page refreshes
+  useEffect(() => {
+    saveLocalSession(localSession);
+  }, [localSession]);
 
   const handleToggleMute = () => {
     const nextMuted = soundEngine.toggleMute();
@@ -126,13 +148,18 @@ export const App: React.FC = () => {
     [profile]
   );
 
-  // Socket.IO realtime listeners + automatic room rejoin on reconnect
+  // Socket.IO / P2P realtime listeners + automatic room rejoin on reconnect
   useEffect(() => {
     const socket = getSocket();
 
     const onRoomState = (snapshot: RoomSnapshot) => {
+      const currentProfile = profileRef.current;
       setOnlineRoom(snapshot);
       activeRoomCodeRef.current = snapshot.code;
+      saveOnlineSession({
+        code: snapshot.code,
+        isHost: snapshot.hostId === currentProfile.id,
+      });
       const url = new URL(window.location.href);
       if (url.searchParams.get('room') !== snapshot.code) {
         url.searchParams.set('room', snapshot.code);
@@ -149,11 +176,11 @@ export const App: React.FC = () => {
         if (lastRecordedRoomFinishRef.current !== finishKey) {
           lastRecordedRoomFinishRef.current = finishKey;
           // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          const me = Array.isArray(gs.players) ? gs.players.find((p: any) => p.id === profile.id) : null;
+          const me = Array.isArray(gs.players) ? gs.players.find((p: any) => p.id === currentProfile.id) : null;
           const winners: string[] = Array.isArray(gs.winnerPlayerIds) ? gs.winnerPlayerIds : [];
           if (me) {
             recordLifetimeMatch(
-              winners.includes(profile.id),
+              winners.includes(currentProfile.id),
               me.kills ?? me.attacksPlayed ?? 0,
               snapshot.gameId
             );
@@ -175,12 +202,13 @@ export const App: React.FC = () => {
     };
 
     const onConnect = () => {
-      if (activeRoomCodeRef.current && profile.name.trim()) {
+      const currentProfile = profileRef.current;
+      if (activeRoomCodeRef.current && currentProfile.name.trim()) {
         socket.emit('room:join', {
           code: activeRoomCodeRef.current,
-          playerId: profile.id,
-          name: profile.name,
-          avatar: profile.avatar,
+          playerId: currentProfile.id,
+          name: currentProfile.name,
+          avatar: currentProfile.avatar,
         });
       }
     };
@@ -196,26 +224,46 @@ export const App: React.FC = () => {
       socket.off('room:reaction', onReaction);
       socket.off('connect', onConnect);
     };
-  }, [profile.id, profile.name, profile.avatar, playEventsSound]);
+  }, [playEventsSound]);
 
-  // Auto-join room from invite URL (?room=CODE)
+  // Auto-join room from invite URL (?room=CODE) or restore sessionStorage room after refresh
   useEffect(() => {
+    if (onlineRoom || localSession) return;
     const params = new URLSearchParams(window.location.search);
-    const inviteCode = params.get('room');
-    if (inviteCode && !onlineRoom && !localSession) {
-      ensureNamedProfile((p) => {
-        const socket = getSocket();
-        socket.emit(
-          'room:join',
-          { code: inviteCode, playerId: p.id, name: p.name, avatar: p.avatar },
-          (res: { ok: boolean; error?: { ar: string; en: string } }) => {
-            if (!res.ok && res.error) {
-              showToast(loc(res.error), true);
-            }
+    const inviteCode = params.get('room')?.trim().toUpperCase() || null;
+    const savedSession = loadOnlineSession();
+    const targetCode = inviteCode || savedSession?.code || null;
+    if (!targetCode) return;
+
+    const socket = getSocket();
+    const joinAsGuestOrReconnect = (p: PlayerProfile) => {
+      socket.emit(
+        'room:join',
+        { code: targetCode, playerId: p.id, name: p.name, avatar: p.avatar },
+        (res: { ok: boolean; error?: { ar: string; en: string } }) => {
+          if (!res.ok) {
+            saveOnlineSession(null);
+            if (res.error) showToast(loc(res.error), true);
           }
-        );
-      });
+        }
+      );
+    };
+
+    if (savedSession?.isHost && savedSession.code === targetCode && profileRef.current.name.trim()) {
+      socket.emit(
+        'room:restore',
+        { code: targetCode, playerId: profileRef.current.id },
+        (res: { ok: boolean }) => {
+          if (!res?.ok) {
+            // Fallback to normal join (e.g., Socket.IO server still holds the room)
+            ensureNamedProfile(joinAsGuestOrReconnect);
+          }
+        }
+      );
+      return;
     }
+
+    ensureNamedProfile(joinAsGuestOrReconnect);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -253,6 +301,7 @@ export const App: React.FC = () => {
     const socket = getSocket();
     socket.emit('room:leave');
     activeRoomCodeRef.current = null;
+    saveOnlineSession(null);
     setOnlineRoom(null);
     setOnlineReactions([]);
     const url = new URL(window.location.href);
@@ -349,11 +398,6 @@ export const App: React.FC = () => {
           }
         : null
     );
-    if (useDelay) {
-      setTimeout(() => {
-        setLocalSession((prev) => (prev ? { ...prev, handoffDelayActive: false } : null));
-      }, 1450);
-    }
   };
 
   const handleLocalUndo = () => {
@@ -406,6 +450,7 @@ export const App: React.FC = () => {
 
   const handleSaveProfile = (next: PlayerProfile) => {
     savePlayerProfile(next);
+    profileRef.current = next;
     setProfile(next);
     setProfileModalOpen(false);
     if (pendingActionAfterProfile) {
@@ -567,8 +612,10 @@ export const App: React.FC = () => {
       <Navbar
         profile={profile}
         theme={theme}
+        reducedMotion={reducedMotion}
         muted={muted}
         onChangeTheme={setTheme}
+        onToggleReducedMotion={() => setReducedMotion((r) => !r)}
         onToggleMute={handleToggleMute}
         onOpenProfile={() => setProfileModalOpen(true)}
         onGoHome={handleGoHome}

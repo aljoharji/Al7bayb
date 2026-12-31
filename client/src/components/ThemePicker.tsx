@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Palette, Check } from 'lucide-react';
+import { Palette, Check, Sparkles } from 'lucide-react';
 import type { ThemeId } from '@al7bayb/shared';
 import { useI18n } from '../i18n';
 
@@ -8,15 +8,28 @@ const THEME_SWATCHES: Array<{ id: ThemeId; bg: string; accent: string }> = [
   { id: 'matte-charcoal', bg: '#191c20', accent: '#bfa17c' },
   { id: 'calm-sand', bg: '#f2ece2', accent: '#a2673f' },
   { id: 'olive-felt', bg: '#18211b', accent: '#c0a267' },
+  { id: 'neon-cyber', bg: '#100e1c', accent: '#12e3f5' },
+  { id: 'deep-night', bg: '#0e1420', accent: '#539bf5' },
+  { id: 'royal-purple', bg: '#1b1324', accent: '#b774f0' },
+  { id: 'soft-daylight', bg: '#f1f5f9', accent: '#1782ab' },
+  { id: 'ramadan-gold', bg: '#0f1f1c', accent: '#efc036' },
+  { id: 'classic-warm', bg: '#231714', accent: '#e37b4f' },
 ];
 
 interface ThemePickerProps {
   theme: ThemeId;
+  reducedMotion?: boolean;
   onChange: (theme: ThemeId) => void;
+  onToggleReducedMotion?: () => void;
 }
 
-export const ThemePicker: React.FC<ThemePickerProps> = ({ theme, onChange }) => {
-  const { t } = useI18n();
+export const ThemePicker: React.FC<ThemePickerProps> = ({
+  theme,
+  reducedMotion = false,
+  onChange,
+  onToggleReducedMotion,
+}) => {
+  const { t, lang } = useI18n();
   const [open, setOpen] = useState(false);
   const wrapRef = useRef<HTMLDivElement>(null);
 
@@ -70,6 +83,28 @@ export const ThemePicker: React.FC<ThemePickerProps> = ({ theme, onChange }) => 
               </button>
             );
           })}
+
+          {onToggleReducedMotion && (
+            <button
+              id="reduced-motion-toggle"
+              type="button"
+              className={`theme-option ${reducedMotion ? 'active' : ''}`}
+              style={{
+                marginTop: 6,
+                paddingTop: 8,
+                borderTop: '1px solid var(--border-subtle)',
+              }}
+              onClick={onToggleReducedMotion}
+            >
+              <Sparkles size={15} style={{ color: reducedMotion ? 'var(--text-muted)' : 'var(--accent)' }} />
+              <span style={{ flex: 1 }}>
+                {lang === 'ar' ? 'تقليل الأنميشنات' : 'Reduce Animations'}
+              </span>
+              <span style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--accent)' }}>
+                {reducedMotion ? (lang === 'ar' ? 'مفعّل' : 'ON') : (lang === 'ar' ? 'إيقاف' : 'OFF')}
+              </span>
+            </button>
+          )}
         </div>
       )}
     </div>
