@@ -1,6 +1,20 @@
 import type { LocalizedText } from '@al7bayb/shared';
 
 export const GAME_QUICK_GUIDES: Record<string, LocalizedText[]> = {
+  'three-in-five': [
+    {
+      ar: 'يُطرح تحدٍ يطلب من اللاعب النشط تسمية 3 أشياء تنتمي لفئة معينة خلال 5 ثوانٍ فقط.',
+      en: 'A challenge asks the active player to name 3 items in a category within just 5 seconds.',
+    },
+    {
+      ar: 'بعد انتهاء المؤقت (أو إيقافه)، يحكم الجميع: «نجا ✅» ليستمر، أو «خرج ❌» ليُستبعد.',
+      en: 'When the timer ends (or stops), the group judges: Survived ✅ to stay in, or Eliminated ❌ to go out.',
+    },
+    {
+      ar: 'تستمر الأدوار بالترتيب حتى يتبقى لاعب واحد فقط ليُعلن فائزاً!',
+      en: 'Turns continue until only one survivor remains to be crowned the winner!',
+    },
+  ],
   dixit: [
     {
       ar: 'يختار الراوي بطاقة فنية ويعطي تلميحاً (كلمة، جملة، شطر شعر، أو صوتاً)، ثم يختار البقية سراً بطاقة تناسب الوصف.',

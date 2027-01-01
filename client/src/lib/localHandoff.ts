@@ -13,6 +13,7 @@ const OPEN_BOARD_OR_SELF_MANAGED_LOCAL_GAMES = new Set([
   'kalimat-al-sir',
   'osloub-sah',
   'thirty-seconds',
+  'three-in-five',
 ]);
 
 /**

@@ -65,6 +65,7 @@ const GAME_CATEGORIES: Record<string, GameCategory[]> = {
   'khammen-al-jawab': ['speed', 'words', 'party', 'family'],
   'thirty-seconds': ['speed', 'words', 'party', 'family'],
   dixit: ['cards', 'party', 'family'],
+  'three-in-five': ['speed', 'words', 'party', 'family'],
 };
 
 const CATEGORY_ORDER: GameCategory[] = ['cards', 'board', 'party', 'words', 'speed', 'family'];

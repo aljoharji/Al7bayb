@@ -27,6 +27,7 @@ import { OsloubSahGame } from './osloub-sah/OsloubSahGame';
 import { KhammenAlJawabGame } from './khammen-al-jawab/KhammenAlJawabGame';
 import { ThirtySecondsGame } from './thirty-seconds/ThirtySecondsGame';
 import { DixitGame } from './dixit/DixitGame';
+import { ThreeInFiveGame } from './three-in-five/ThreeInFiveGame';
 
 /**
  * Frontend Modular Game Registry.
@@ -62,6 +63,7 @@ export const GAME_COMPONENTS: Record<string, React.ComponentType<any>> = {
   'khammen-al-jawab': KhammenAlJawabGame,
   'thirty-seconds': ThirtySecondsGame,
   dixit: DixitGame,
+  'three-in-five': ThreeInFiveGame,
 };
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any

@@ -27,6 +27,7 @@ import { OsloubSahPlugin } from './osloub-sah/index.js';
 import { KhammenAlJawabPlugin } from './khammen-al-jawab/index.js';
 import { ThirtySecondsPlugin } from './thirty-seconds/index.js';
 import { DixitPlugin } from './dixit/index.js';
+import { ThreeInFivePlugin } from './three-in-five/index.js';
 
 /**
  * Playable Game Plugins Registry.
@@ -62,6 +63,7 @@ export const PLAYABLE_GAMES: Record<string, GamePlugin<any, any, any>> = {
   'khammen-al-jawab': KhammenAlJawabPlugin,
   'thirty-seconds': ThirtySecondsPlugin,
   dixit: DixitPlugin,
+  'three-in-five': ThreeInFivePlugin,
 };
 
 /**
