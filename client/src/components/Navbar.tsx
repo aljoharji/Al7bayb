@@ -33,13 +33,13 @@ export const Navbar: React.FC<NavbarProps> = ({
     <header className="navbar">
       <div className="container navbar-inner">
         <button id="brand-home-btn" type="button" className="brand-btn" onClick={onGoHome}>
-          <span className="brand-mark" aria-hidden="true">
-            ◈
-          </span>
-          <span style={{ textAlign: 'start' }}>
-            <span>{t.brand}</span>
-            <span className="brand-sub">{t.brandTagline}</span>
-          </span>
+          <img
+            src={`${import.meta.env.BASE_URL}logo.png`}
+            alt=""
+            className="brand-logo"
+            aria-hidden="true"
+          />
+          <span>{t.brand}</span>
         </button>
 
         <div className="nav-controls">

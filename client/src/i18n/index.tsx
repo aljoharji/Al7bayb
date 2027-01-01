@@ -24,10 +24,7 @@ export const I18nProvider: React.FC<{ children: React.ReactNode }> = ({ children
   useEffect(() => {
     document.documentElement.lang = lang;
     document.documentElement.dir = dir;
-    document.title =
-      lang === 'ar'
-        ? 'الحبايب — Al7bayb | جلسة ألعاب الأصحاب'
-        : 'Al7bayb — Friends Tabletop Hub';
+    document.title = lang === 'ar' ? 'الحبايب — Al7bayb' : 'Al7bayb';
     saveStoredLanguage(lang);
   }, [lang, dir]);
 

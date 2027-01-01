@@ -295,7 +295,6 @@ export const HomePage: React.FC<HomePageProps> = ({
             <h2 id="games-heading" className="section-title">
               {t.gamesSectionTitle}
             </h2>
-            <p className="section-hint">{t.gamesSectionHint}</p>
           </div>
 
           <div className="games-toolbar">
