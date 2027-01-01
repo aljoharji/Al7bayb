@@ -1,4 +1,4 @@
-const CACHE_NAME = 'al7bayb-shell-v2';
+const CACHE_NAME = 'al7bayb-shell-v3';
 const BASE = new URL('./', self.location.href).pathname;
 const APP_SHELL = [
   BASE,
